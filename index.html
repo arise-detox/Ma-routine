@@ -131,6 +131,8 @@ label.f input,label.f select{margin-top:6px}
 .shoprow.stock{opacity:.72}
 .shoprow.ck b{text-decoration:line-through;color:var(--muted)}
 .shoprow b{font-weight:500}
+.shoprow .aul{grid-column:2;justify-self:start;margin-top:2px}
+.shoprow .ahint{grid-column:2}
 .note{border-left:3px solid var(--accent);padding:12px 14px;background:var(--surface);border-radius:0;color:var(--ink);font-size:13px;margin:16px 0}
 .warnbox{border-left:3px solid var(--danger);padding:12px 14px;background:#f3d7cd;border-radius:0;color:#5c1710;font-size:13.5px;margin:16px 0}
 .okbox{border-left:3px solid var(--good);padding:12px 14px;background:#e3e2c4;border-radius:0;color:#2f4016;font-size:13.5px;margin:16px 0}
@@ -263,7 +265,7 @@ const MEAL_BY_ID={};SLOTS.forEach(s=>s.all.forEach(m=>{MEAL_BY_ID[m.id]=m}));
 const TIER_SCORE={eco:0,std:1,plus:2},TIER_LABEL={eco:'💶 Éco',std:'',plus:'✨ Gourmand'};
 const CAT_ORDER=['Protéines','Féculents','Légumineuses','Fruits & légumes','Épicerie'];
 const KEY='maRoutine_v1';
-const APP_VERSION='V3';
+const APP_VERSION='V4';
 
 function dateNumber(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return NaN;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return new Date(t).toISOString().slice(0,10)===v?t:NaN}
 function addDays(v,n){return new Date(dateNumber(v)+n*864e5).toISOString().slice(0,10)}
@@ -1119,6 +1121,67 @@ function fmtQty(k,v){
   return String(v);
 }
 const buyText=(k,p)=>wkFood(k).loose?`${p.units} ${p.units>1?wkFood(k).pack.toLowerCase():wkFood(k).pack.toLowerCase().replace(/s$/,'')}`:`${p.units} × ${wkFood(k).packLabel}`;
+/* --- Courses Auchan : recherche du bon produit et liste à copier --- */
+const AUCHAN_SEARCH='https://www.auchan.fr/recherche?text=';
+// requêtes testées sur auchan.fr (drive Kremlin-Bicêtre). mult : nombre de produits Auchan pour un lot du catalogue, label : leur format.
+const AUCHAN={
+  eggs:{q:'oeufs plein air 12 pièces'},
+  fblanc:{q:'fromage blanc 0% auchan 500g'},
+  patty:{q:'steaks hachés pur boeuf 15% auchan 10'},
+  petitsuisse:{q:'petits suisses nature auchan 12x60g'},
+  chicken:{q:'filets de poulet duc 1kg'},
+  turkey:{q:'escalopes de dinde'},
+  ham:{q:'jambon cuit fumé herta 4 tranches'},
+  tuna:{q:'thon listao au naturel auchan 2x112g'},
+  bread:{q:'pain de mie complet auchan 825g'},
+  rice:{q:'riz long grain auchan 1kg'},
+  oats:{q:'flocons d’avoine auchan 500g'},
+  semolina:{q:'semoule de blé dur moyenne auchan 500g'},
+  pasta:{q:'spaghetti auchan 500g'},
+  lentils:{q:'lentilles vertes auchan'},
+  beans:{q:'haricots rouges auchan 500g',mult:1.2,label:'boîte de 500 g'},
+  potatoes:{q:'pommes de terre prix bas 1kg',mult:2.5,label:'sachet de 1 kg (Prix Bas)'},
+  onion:{q:'oignons prix bas 1kg'},
+  banana:{q:'bananes prix bas'},
+  apple:{q:'pommes golden'},
+  avocado:{q:'avocat prêt à manger'},
+  pepper:{q:'poivrons panachés 500g'},
+  rtom:{q:'tomates rondes 1kg'},
+  mush:{q:'champignons blancs pieds coupés 500g',mult:.5,label:'barquette de 500 g'},
+  wok:{q:'légumes pour wok surgelés auchan 750g'},
+  veg:{q:'poêlée de légumes champêtre surgelée 750g'},
+  tomato:{q:'purée de tomates auchan'},
+  milk:{q:'lait demi-écrémé uht 6x1l'},
+  cream:{q:'crème fraîche épaisse légère auchan'},
+  emmental:{q:'emmental râpé auchan 200g'},
+  mozza:{q:'mozzarella râpée galbani'},
+  kebab:{q:'lamelles de kebab maître coq'}
+};
+const auchanQ=k=>{const o=AUCHAN[k];return o&&o.q?o.q:wkFood(k).pack.replace(/\s*\(([^)]*)\)/g,' $1').replace(/\s+/g,' ').trim().toLowerCase()};
+const auchanBuy=(k,p)=>{const o=AUCHAN[k]||{},u=Math.max(1,p.units);return o.mult?{n:Math.ceil(u*o.mult-1e-9),label:o.label,alt:true}:{n:u,label:wkFood(k).packLabel,alt:false}};
+const auchanHref=k=>AUCHAN_SEARCH+encodeURIComponent(auchanQ(k));
+const auchanLink=(k,p)=>{const b=auchanBuy(k,p);return `<a class="btn sm aul" href="${esc(auchanHref(k))}" target="_blank" rel="noopener noreferrer" aria-label="Chercher ${esc(wkFood(k).pack)} sur Auchan">Auchan ↗</a>${b.alt?`<div class="small muted ahint">Sur Auchan : ${b.n} × ${esc(b.label)}</div>`:''}`};
+const byCat=ks=>CAT_ORDER.flatMap(cat=>ks.filter(k=>wkFood(k).cat===cat));
+const auchanLine=(k,p)=>{const b=auchanBuy(k,p);return `- ${b.n} × ${b.label} : ${wkFood(k).pack} [recherche : ${auchanQ(k)}]`};
+function auchanText(title,B,withStock){
+  const keys=Object.keys(B.buys),buy=byCat(keys.filter(k=>B.buys[k].units>0)),stock=byCat(keys.filter(k=>B.buys[k].units===0));
+  const total=B.cost!=null?B.cost:B.total;
+  let t=`Courses Auchan Drive Kremlin-Bicêtre, ${title}\n${buy.length} produit${buy.length>1?'s':''} à acheter, environ ${euro(total)}\n\nÀ acheter\n`+buy.map(k=>auchanLine(k,B.buys[k])).join('\n');
+  if(withStock&&stock.length)t+=`\n\nDéjà en stock (à ajouter si tu n’en as plus)\n`+stock.map(k=>auchanLine(k,B.buys[k])).join('\n');
+  return t;
+}
+async function auchanCopy(src){
+  let B,title;
+  if(src==='wk'){const sat=ui.wk||wkDefaultSat();B=wkPlan(sat).buy;title=`week-end du ${dShort(sat)} au ${dShort(addDays(sat,1))}`}
+  else{const c=uiCycle();B=purchasePlan(c.cs).weeks[c.w];title=`semaine du ${dShort(dayDate(c.cs,c.w,0))} au ${dShort(dayDate(c.cs,c.w,4))}`}
+  const nBuy=Object.keys(B.buys).filter(k=>B.buys[k].units>0).length;
+  if(!nBuy&&!ui.aStock){toast('Rien à acheter pour cette période');return}
+  const text=auchanText(title,B,!!ui.aStock);
+  try{await navigator.clipboard.writeText(text);toast('Liste copiée : colle-la dans une note ou envoie-la à Claude')}catch(e){prompt('Copie la liste :',text)}
+}
+function auchanCard(src,nBuy,total,hasStock){
+  return `<section class="card"><h3>🛒 Courses sur Auchan</h3><p class="small muted gap">Chaque ligne a un bouton <b>Auchan ↗</b> qui ouvre la recherche du bon produit au drive. Tu peux aussi copier toute la liste (${nBuy} produit${nBuy>1?'s':''}, ${euro(total)}) pour la coller dans une note ou la donner à Claude, qui remplit le panier à ta place.</p>${hasStock?`<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-chg="auchan-stock" ${ui.aStock?'checked':''}> Inclure les produits déjà en stock</label>`:''}<div class="btns"><button class="btn sm gold" data-act="auchan-copy" data-src="${src}">Copier la liste</button><a class="btn sm" href="https://www.auchan.fr/" target="_blank" rel="noopener noreferrer">Ouvrir Auchan ↗</a></div></section>`;
+}
 function cycleSpend(cs){const end=addDays(cs,27);return state.spend.filter(x=>x.d>=cs&&x.d<=end).reduce((a,x)=>a+x.a,0)}
 // reste sur le budget initial à la fin du cycle : budget - le plus grand des achats prévus (liste ajustée) + marge, et de ce qui est déjà dépensé
 function budgetLeft(cs){
@@ -1147,7 +1210,7 @@ function eatenOf(date,plan){
 
 /* ---------- Interface ---------- */
 const view=document.getElementById('view');
-const ui={tab:'today',k:null,week:null,wk:null,rcat:'all',rweek:false,q:''};
+const ui={tab:'today',k:null,week:null,wk:null,rcat:'all',rweek:false,q:'',aStock:false};
 let lastDay=todayKey();
 const keepScroll=fn=>{const y=window.scrollY;fn();window.scrollTo(0,y)};
 
@@ -1410,7 +1473,7 @@ function wkMealRow(P,n){
 function wkShopRow(P,k){
   const p=P.buy.buys[k],f=wkFood(k),ck=`${P.sat}|${k}`,on=!!state.wshop[ck],unit=price(k);
   const qty=p.units>0?`${p.units} × ${f.packLabel}`:'En stock';
-  return `<div class="shoprow ${p.units===0?'stock':''} ${on?'ck':''}"><input class="chk" type="checkbox" data-chg="wkshop" data-k="${ck}" ${on?'checked':''} aria-label="Acheté"><div><b><span class="pc">${p.units>0?euro(p.cost):'0,00 €'}</span> ${esc(f.pack)}</b><div class="small muted">Prix du lot : ${euro(unit)} · besoin : ${fmtQty(k,p.need)}${p.avail>0?' · en stock : '+fmtQty(k,p.avail):''}${p.left>0?' · reste : '+fmtQty(k,p.left):''}</div></div><div class="q">${qty}</div></div>`;
+  return `<div class="shoprow ${p.units===0?'stock':''} ${on?'ck':''}"><input class="chk" type="checkbox" data-chg="wkshop" data-k="${ck}" ${on?'checked':''} aria-label="Acheté"><div><b><span class="pc">${p.units>0?euro(p.cost):'0,00 €'}</span> ${esc(f.pack)}</b><div class="small muted">Prix du lot : ${euro(unit)} · besoin : ${fmtQty(k,p.need)}${p.avail>0?' · en stock : '+fmtQty(k,p.avail):''}${p.left>0?' · reste : '+fmtQty(k,p.left):''}</div></div><div class="q">${qty}</div>${auchanLink(k,p)}</div>`;
 }
 // retire / remet un repas du week-end, puis annonce l'effet sur les courses et sur le budget
 function wkToggleMeal(key,on){
@@ -1460,6 +1523,7 @@ function renderCheat(){
     <p class="small muted gap">Calculé sur les courses prévues (budget du week-end moins courses), pas sur tes dépenses réelles.</p></section>`;
   const keys=Object.keys(B.buys),buy=keys.filter(k=>B.buys[k].units>0),stock=keys.filter(k=>B.buys[k].units===0);
   h+=`<section class="card"><div class="rb"><h2>Courses du week-end</h2><b>${euro(B.total)}</b></div><div class="small muted">Le prix de chaque lot est affiché devant son nom. Coche ce que tu as acheté.${nOn===0?' Aucun repas au menu : rien à acheter.':''}</div></section>`;
+  if(buy.length||stock.length)h+=auchanCard('wk',buy.length,B.total,stock.length>0);
   CAT_ORDER.forEach(cat=>{
     const items=buy.filter(k=>wkFood(k).cat===cat);
     if(!items.length)return;
@@ -1663,8 +1727,9 @@ function renderShop(){
   const keys=Object.keys(wk.needs),buy=keys.filter(k=>wk.buys[k].units>0),stock=keys.filter(k=>wk.buys[k].units===0);
   const rowFor=k=>{
     const p=wk.buys[k],f=wkFood(k),ck=`${cs}|${c.w}|${k}`,on=!!state.shop[ck];
-    return `<div class="shoprow ${p.units===0?'stock':''} ${on?'ck':''}"><input class="chk" type="checkbox" data-chg="shop" data-k="${ck}" ${on?'checked':''} aria-label="Acheté"><div><b><span class="pc">${p.units>0?euro(p.cost):'0,00 €'}</span> ${f.pack}</b><div class="small muted">Prix du lot : ${euro(price(k))} · besoin : ${fmtQty(k,p.need)}${p.avail>0?' · en stock : '+fmtQty(k,p.avail):''}${p.left>0?' · reste : '+fmtQty(k,p.left):''}</div></div><div class="q">${p.units>0?buyText(k,p):'En stock'}</div></div>`;
+    return `<div class="shoprow ${p.units===0?'stock':''} ${on?'ck':''}"><input class="chk" type="checkbox" data-chg="shop" data-k="${ck}" ${on?'checked':''} aria-label="Acheté"><div><b><span class="pc">${p.units>0?euro(p.cost):'0,00 €'}</span> ${f.pack}</b><div class="small muted">Prix du lot : ${euro(price(k))} · besoin : ${fmtQty(k,p.need)}${p.avail>0?' · en stock : '+fmtQty(k,p.avail):''}${p.left>0?' · reste : '+fmtQty(k,p.left):''}</div></div><div class="q">${p.units>0?buyText(k,p):'En stock'}</div>${auchanLink(k,p)}</div>`;
   };
+  if(buy.length||stock.length)h+=auchanCard('shop',buy.length,wk.cost,stock.length>0);
   CAT_ORDER.forEach(cat=>{
     const items=buy.filter(k=>wkFood(k).cat===cat);
     if(!items.length)return;
@@ -1999,6 +2064,7 @@ view.addEventListener('click',e=>{
   const a=t.dataset.act,D=t.dataset;
   switch(a){
     case 'goto':goto(D.tab);break;
+    case 'auchan-copy':auchanCopy(D.src);break;
     case 'person':setActive(D.id);save();keepScroll(render);break;
     case 'person-add':addPersonSheet();break;
     case 'person-del':{
@@ -2101,6 +2167,7 @@ view.addEventListener('change',e=>{
     case 'meal':if(t.checked)state.checks[k]=true;else delete state.checks[k];save();keepScroll(render);break;
     case 'mealon':changePlan(k.split('|')[0],()=>{if(t.checked)delete state.offMeal[k];else state.offMeal[k]=true});break;
     case 'shop':if(t.checked)state.shop[k]=true;else delete state.shop[k];save();keepScroll(render);break;
+    case 'auchan-stock':ui.aStock=t.checked;break;
     case 'prog':{
       const p=state.profile;p.prog=t.value==='custom'?'custom':'rtg';
       if(p.prog==='custom'&&!p.days){p.days={};for(let d=0;d<7;d++)p.days[d]={k:RTG_ACT[d].k,n:''}}
