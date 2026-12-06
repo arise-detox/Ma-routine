@@ -1,4 +1,4 @@
-const CACHE='ma-routine-v9';
+const CACHE='ma-routine-v10';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./fonts/poppins-400.woff2','./fonts/poppins-500.woff2','./fonts/poppins-600.woff2'];
 const NETWORK_TIMEOUT=3500;
 // Ce service worker ne touche qu'aux caches « ma-routine- » : les autres applis du domaine partagent la même origine

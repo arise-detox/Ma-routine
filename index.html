@@ -107,6 +107,11 @@ label.f input,label.f select{margin-top:6px}
 .seg button{flex:1;padding:11px 4px;border-radius:0;border:1px solid var(--line2);background:transparent;color:var(--ink);font-weight:500;font-size:13px;line-height:1.25}
 .seg button.on{background:var(--ink);color:#f3dcc0;border-color:var(--ink)}
 .seg button small{display:block;font-weight:400;font-size:10.5px;opacity:.85;margin-top:2px}
+.pbar{display:flex;gap:8px;overflow-x:auto;margin:0 0 4px;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.pbar button{flex:none;padding:9px 15px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-weight:500;font-size:14px;border-radius:0;white-space:nowrap}
+.pbar button.on{background:var(--ink);color:#f3dcc0}
+.pbar button.add{border-style:dashed;color:var(--muted)}
+.rng{width:100%;accent-color:var(--accent);margin:12px 0 2px;height:28px}
 .days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
 .days button{padding:10px 2px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:500;font-size:13px;line-height:1.2}
 .days button.on{background:var(--surface2);color:var(--ink);border-color:var(--ink)}
@@ -206,11 +211,59 @@ const DINNERS=[{"id": "d1", "name": "Pâtes crémeuses au thon, tomate & petits 
 
 /* ---------- Outils : dates (heure de Paris), formats, stockage ---------- */
 const PARIS_ZONE='Europe/Paris';
-const SLOTS=[{name:'Matin',ico:'☀️',pool:BREAKFASTS},{name:'Midi',ico:'🍽️',pool:LUNCHES},{name:'Soir',ico:'🌙',pool:DINNERS}];
-const MEAL_BY_ID={};SLOTS.forEach(s=>s.pool.forEach(m=>{MEAL_BY_ID[m.id]=m}));
+/* Recettes « éco » (budget serré) et « gourmandes » (budget confortable) : mêmes règles que les recettes classiques, prix du catalogue Auchan (semaine et week-end). */
+const BREAKFASTS_ECO=[
+{"id":"be1","name":"Porridge lait-banane & œufs durs","type":"Matin","tier":"eco","ingredients":["70 g avoine","250 ml lait","1 banane","2 œufs","Cannelle"],"steps":["Fais cuire les œufs 9 min.","Chauffe l’avoine dans le lait 4 à 5 min en remuant.","Ajoute la banane écrasée et la cannelle.","Sers avec les œufs durs."],"tips":"Prépare le porridge la veille : il se réchauffe en 2 minutes.","swap":"Banane ↔ pomme.","shop":{"oats":70,"milk":250,"banana":1,"eggs":2}},
+{"id":"be2","name":"Fromage blanc, avoine & pomme, œufs durs","type":"Matin","tier":"eco","ingredients":["300 g de fromage blanc 0 %","60 g avoine","1 pomme","2 œufs","Cannelle"],"steps":["Fais cuire les œufs 9 min.","Mélange fromage blanc et avoine.","Ajoute la pomme en dés et la cannelle.","Sers avec les œufs."],"tips":"Le fromage blanc 0 % est la protéine la moins chère du catalogue.","swap":"Pomme ↔ banane.","shop":{"fblanc":300,"oats":60,"apple":1,"eggs":2}},
+{"id":"be3","name":"Tartines d’œufs brouillés & fromage blanc","type":"Matin","tier":"eco","ingredients":["3 œufs","3 tranches pain complet","250 g de fromage blanc 0 %","1 banane"],"steps":["Toaste le pain.","Prépare les œufs brouillés à feu doux.","Sers-les sur les tartines.","Termine avec le fromage blanc et la banane."],"tips":"Retire les œufs du feu juste avant cuisson complète.","swap":"Banane ↔ pomme.","shop":{"eggs":3,"bread":3,"fblanc":250,"banana":1}},
+{"id":"be4","name":"Porridge lait-banane & fromage blanc","type":"Matin","tier":"eco","ingredients":["70 g avoine","250 ml lait","1 banane","200 g de fromage blanc 0 %","Cannelle"],"steps":["Chauffe l’avoine dans le lait 4 à 5 min en remuant.","Ajoute la banane écrasée et la cannelle.","Laisse tiédir, puis ajoute le fromage blanc.","Mélange et sers."],"tips":"Sans œuf : parfait pour varier. Prépare-le la veille.","swap":"Banane ↔ pomme.","shop":{"oats":70,"milk":250,"banana":1,"fblanc":200}},
+{"id":"be5","name":"Bol fromage blanc, avoine, pomme & banane","type":"Matin","tier":"eco","ingredients":["350 g de fromage blanc 0 %","60 g avoine","1 pomme","1 banane","Cannelle"],"steps":["Mélange fromage blanc et avoine.","Ajoute la pomme en dés et la banane en rondelles.","Saupoudre de cannelle.","Laisse reposer 5 min ou toute la nuit."],"tips":"Sans œuf, prêt en 3 minutes.","swap":"Pomme ↔ poire.","shop":{"fblanc":350,"oats":60,"apple":1,"banana":1}},
+{"id":"be6","name":"Petits suisses, avoine, pomme & lait","type":"Matin","tier":"eco","ingredients":["240 g de petits suisses (4 pots)","60 g avoine","1 pomme","150 ml lait","Cannelle"],"steps":["Fais gonfler l’avoine dans le lait 3 min.","Ajoute la pomme en dés et la cannelle.","Incorpore les petits suisses hors du feu.","Sers tiède ou froid."],"tips":"Sans œuf, très rassasiant.","swap":"Pomme ↔ banane.","shop":{"petitsuisse":240,"oats":60,"apple":1,"milk":150}},
+{"id":"be7","name":"Bol petits suisses, avoine & fruits","type":"Matin","tier":"eco","ingredients":["300 g de petits suisses (5 pots)","55 g avoine","1 banane","1 pomme","Cannelle"],"steps":["Mélange petits suisses et avoine.","Ajoute banane et pomme en morceaux.","Saupoudre de cannelle.","Laisse reposer 5 min."],"tips":"Sans œuf. Prépare deux bols pour le lendemain.","swap":"Pomme ↔ poire.","shop":{"petitsuisse":300,"oats":55,"banana":1,"apple":1}},
+{"id":"be8","name":"Œufs durs, fromage blanc & fruits (sans gluten)","type":"Matin","tier":"eco","ingredients":["3 œufs","250 g de fromage blanc 0 %","1 banane","1 pomme","Cannelle"],"steps":["Fais cuire les œufs 9 min.","Coupe les fruits.","Sers le fromage blanc avec les fruits et la cannelle.","Mange les œufs à côté, salés et poivrés."],"tips":"Aucune céréale : rapide et sans gluten.","swap":"Pomme ↔ fruits rouges.","shop":{"eggs":3,"fblanc":250,"banana":1,"apple":1}}
+];
+const BREAKFASTS_PLUS=[
+{"id":"bp1","name":"Œufs brouillés, jambon, champignons & avocat","type":"Matin","tier":"plus","ingredients":["3 œufs","2 tranches de jambon","100 g champignons","1/2 avocat","2 tranches pain complet"],"steps":["Fais revenir les champignons 4 min.","Ajoute le jambon coupé puis les œufs battus, à feu doux.","Toaste le pain.","Sers avec l’avocat en tranches."],"tips":"Un filet de citron sur l’avocat l’empêche de noircir.","swap":"Jambon ↔ fromage blanc nature.","shop":{"eggs":3,"ham":2,"mush":100,"avocado":0.5,"bread":2}},
+{"id":"bp2","name":"Omelette champignons-poivrons à la mozzarella","type":"Matin","tier":"plus","ingredients":["3 œufs","100 g champignons","100 g poivrons","40 g mozzarella râpée","2 tranches pain complet"],"steps":["Fais revenir champignons et poivrons 5 min.","Verse les œufs battus et cuis doucement.","Ajoute la mozzarella, plie l’omelette.","Sers avec le pain toasté."],"tips":"Couvre 1 minute pour que la mozzarella fonde bien.","swap":"Poivrons ↔ tomates.","shop":{"eggs":3,"mush":100,"pepper":100,"mozza":40,"bread":2}},
+{"id":"bp3","name":"Œufs cocotte tomate-mozzarella & tartines","type":"Matin","tier":"plus","ingredients":["3 œufs","150 g tomates","40 g mozzarella râpée","3 tranches pain complet","150 g de fromage blanc 0 %"],"steps":["Coupe les tomates en dés et répartis-les dans un plat.","Casse les œufs dessus, ajoute la mozzarella.","Cuis 10 min au four ou 6 min à couvert à la poêle.","Sers avec le pain toasté et le fromage blanc."],"tips":"Poivre et herbes suffisent, la tomate fait la sauce.","swap":"Mozzarella ↔ emmental.","shop":{"eggs":3,"rtom":150,"mozza":40,"bread":3,"fblanc":150}},
+{"id":"bp4","name":"Croque-œuf jambon-emmental & tomate","type":"Matin","tier":"plus","ingredients":["3 tranches pain complet","2 tranches de jambon","30 g emmental râpé","2 œufs","100 g tomates"],"steps":["Garnis deux tranches de pain avec jambon et emmental, couvre avec la troisième.","Fais dorer 3 min par face à la poêle antiadhésive.","Cuis les œufs au plat à côté.","Sers avec la tomate en rondelles."],"tips":"Appuie avec une spatule pour que le fromage fonde bien.","swap":"Emmental ↔ mozzarella.","shop":{"bread":3,"ham":2,"emmental":30,"eggs":2,"rtom":100}},
+{"id":"bp5","name":"Toast avocat-œufs & fromage blanc aux fruits","type":"Matin","tier":"plus","ingredients":["2 tranches pain complet","1/2 avocat","2 œufs","200 g de fromage blanc 0 %","1 pomme"],"steps":["Toaste le pain et écrase l’avocat dessus avec un peu de citron.","Fais pocher ou cuire les œufs à la coque.","Pose les œufs sur les toasts.","Sers avec le fromage blanc et la pomme en dés."],"tips":"Quelques graines ou un peu de piment relèvent l’ensemble.","swap":"Pomme ↔ banane.","shop":{"bread":2,"avocado":0.5,"eggs":2,"fblanc":200,"apple":1}},
+{"id":"bp6","name":"Tartines jambon-emmental & fromage blanc aux fruits","type":"Matin","tier":"plus","ingredients":["3 tranches pain complet","2 tranches de jambon","30 g emmental râpé","150 g de fromage blanc 0 %","1 pomme"],"steps":["Garnis le pain de jambon et d’emmental, passe 3 min au four ou au grill.","Coupe la pomme en dés.","Sers le fromage blanc avec la pomme.","Mange le tout ensemble."],"tips":"Sans œuf.","swap":"Emmental ↔ mozzarella.","shop":{"bread":3,"ham":2,"emmental":30,"fblanc":150,"apple":1}},
+{"id":"bp7","name":"Tartines avocat, jambon & fromage blanc","type":"Matin","tier":"plus","ingredients":["2 tranches pain complet","1/2 avocat","2 tranches de jambon","200 g de fromage blanc 0 %"],"steps":["Toaste le pain et écrase l’avocat dessus avec un peu de citron.","Ajoute le jambon.","Assaisonne le fromage blanc aux herbes.","Sers le tout ensemble."],"tips":"Sans œuf, très rapide.","swap":"Jambon ↔ tomate.","shop":{"bread":2,"avocado":0.5,"ham":2,"fblanc":200}},
+{"id":"bp9","name":"Omelette champignons-mozzarella & pommes de terre (sans gluten)","type":"Matin","tier":"plus","ingredients":["3 œufs","100 g champignons","40 g mozzarella râpée","200 g pommes de terre"],"steps":["Fais cuire les pommes de terre en dés, puis dore-les.","Fais revenir les champignons 4 min.","Ajoute les œufs battus et la mozzarella, cuis à feu doux.","Sers avec les pommes de terre."],"tips":"Précuire les pommes de terre la veille fait gagner du temps.","swap":"Pommes de terre ↔ patate douce.","shop":{"eggs":3,"mush":100,"mozza":40,"potatoes":200}}
+];
+const LUNCHES_ECO=[
+{"id":"le1","name":"Cuisses de poulet, riz & poêlée de légumes","type":"Midi","tier":"eco","ingredients":["180 g cuisses de poulet","85 g riz cru","250 g légumes","50 g oignon","Paprika, ail"],"steps":["Fais cuire le riz.","Assaisonne le poulet et fais-le dorer 10 à 12 min.","Ajoute oignon et légumes, poursuis 6 min.","Sers avec le riz."],"tips":"Les cuisses coûtent moins de la moitié du prix du filet.","swap":"Riz ↔ pommes de terre.","shop":{"thigh":180,"rice":85,"veg":250,"onion":50}},
+{"id":"le2","name":"Lentilles, œufs durs & pommes de terre","type":"Midi","tier":"eco","ingredients":["90 g lentilles","3 œufs","250 g pommes de terre","50 g oignon","100 g sauce tomate"],"steps":["Fais cuire lentilles et pommes de terre séparément.","Fais cuire les œufs 9 min.","Fais revenir l’oignon, ajoute la tomate et les lentilles.","Sers avec les pommes de terre et les œufs coupés."],"tips":"Les lentilles se gardent 3 jours au frigo : double la quantité.","swap":"Pommes de terre ↔ riz.","shop":{"lentils":90,"eggs":3,"potatoes":250,"onion":50,"tomato":100}},
+{"id":"le3","name":"Pâtes au thon, maïs & tomate","type":"Midi","tier":"eco","ingredients":["110 g pâtes","1 boîte thon","100 g maïs","200 g sauce tomate","50 g oignon"],"steps":["Fais cuire les pâtes al dente.","Fais revenir l’oignon, ajoute la tomate et le maïs.","Émiette le thon dans la sauce hors du feu.","Mélange aux pâtes."],"tips":"Ajoute des herbes italiennes et un peu de piment.","swap":"Thon ↔ œufs durs.","shop":{"pasta":110,"tuna":1,"corn":100,"tomato":200,"onion":50}}
+];
+const LUNCHES_PLUS=[
+{"id":"lp1","name":"Bœuf haché, riz & poivrons-tomates, sauce blanche","type":"Midi","tier":"plus","ingredients":["150 g bœuf haché","95 g riz cru","150 g poivrons","150 g tomates","50 g oignon","150 g de fromage blanc 0 %"],"steps":["Fais cuire le riz.","Fais revenir oignon et poivrons 5 min, ajoute le bœuf.","Ajoute les tomates et laisse mijoter 8 min.","Sers avec le riz et le fromage blanc assaisonné en sauce."],"tips":"Le fromage blanc remplace la crème pour la sauce.","swap":"Bœuf ↔ dinde hachée.","shop":{"patty":1.5,"rice":95,"pepper":150,"rtom":150,"onion":50,"fblanc":150}},
+{"id":"lp2","name":"Lamelles façon kebab, riz & sauce blanche","type":"Midi","tier":"plus","ingredients":["200 g lamelles de poulet kebab","90 g riz cru","150 g tomates","50 g oignon","150 g de fromage blanc 0 %","Ail, paprika"],"steps":["Fais cuire le riz.","Fais dorer les lamelles à feu vif 6 à 8 min avec l’oignon.","Mélange fromage blanc, ail et paprika pour la sauce.","Sers avec les tomates, le riz et la sauce."],"tips":"Du goût fast-food avec des macros maîtrisées.","swap":"Riz ↔ semoule.","shop":{"kebab":200,"rice":90,"rtom":150,"onion":50,"fblanc":150}},
+{"id":"lp3","name":"Poulet, champignons à la crème & pâtes","type":"Midi","tier":"plus","ingredients":["200 g poulet","105 g pâtes crues","150 g champignons","60 ml crème fraîche légère","50 g oignon"],"steps":["Fais cuire les pâtes.","Saisis le poulet coupé en dés, réserve.","Fais revenir oignon et champignons, ajoute la crème.","Remets le poulet, mélange aux pâtes."],"tips":"Ne fais pas bouillir la crème.","swap":"Crème ↔ fromage blanc.","shop":{"chicken":200,"pasta":105,"mush":150,"cream":60,"onion":50}},
+{"id":"lp4","name":"Poulet, poivrons-tomates & pâtes gratinées à la mozzarella","type":"Midi","tier":"plus","ingredients":["200 g poulet","105 g pâtes crues","150 g poivrons","150 g tomates","30 g mozzarella râpée","50 g oignon"],"steps":["Fais cuire les pâtes.","Saisis le poulet en dés, ajoute oignon et poivrons.","Ajoute les tomates, mijote 8 min, mélange aux pâtes.","Parsème de mozzarella et gratine 5 min."],"tips":"Basilic ou herbes italiennes pour finir.","swap":"Pâtes ↔ riz.","shop":{"chicken":200,"pasta":105,"pepper":150,"rtom":150,"mozza":30,"onion":50}},
+{"id":"lp5","name":"Dinde, légumes wok & semoule","type":"Midi","tier":"plus","ingredients":["200 g dinde","250 g légumes pour wok","95 g semoule crue","50 g oignon","Ail, gingembre"],"steps":["Prépare la semoule à couvert 5 min.","Émince la dinde et saisis-la à feu vif.","Ajoute oignon et légumes wok, 6 min.","Sers sur la semoule avec un trait de sauce soja."],"tips":"Coupe les escalopes en fines lanières avant la cuisson.","swap":"Semoule ↔ riz.","shop":{"turkey":200,"wok":250,"semolina":95,"onion":50}}
+];
+const DINNERS_ECO=[
+{"id":"de1","name":"Omelette aux pommes de terre & légumes","type":"Soir","tier":"eco","ingredients":["4 œufs","300 g pommes de terre","80 g oignon","200 g légumes","100 g de fromage blanc 0 %"],"steps":["Fais cuire les pommes de terre en dés, puis dore-les avec l’oignon.","Ajoute les légumes 4 min.","Verse les œufs battus et cuis à feu doux 6 min.","Sers avec le fromage blanc assaisonné aux herbes."],"tips":"Se mange aussi froide en lunch box.","swap":"Pommes de terre ↔ riz.","shop":{"eggs":4,"potatoes":300,"onion":80,"veg":200,"fblanc":100}},
+{"id":"de2","name":"Chili aux haricots rouges, riz & œufs","type":"Soir","tier":"eco","ingredients":["150 g haricots rouges","90 g riz cru","2 œufs","200 g sauce tomate","50 g oignon","150 g de fromage blanc 0 %","Cumin, paprika"],"steps":["Fais cuire le riz et les œufs durs.","Fais revenir l’oignon et les épices.","Ajoute tomate et haricots, mijote 10 min.","Sers avec le riz, les œufs et le fromage blanc."],"tips":"Encore meilleur le lendemain.","swap":"Haricots ↔ lentilles.","shop":{"beans":150,"rice":90,"eggs":2,"tomato":200,"onion":50,"fblanc":150}},
+{"id":"de3","name":"Cuisses de poulet, pommes de terre & légumes","type":"Soir","tier":"eco","ingredients":["180 g cuisses de poulet","350 g pommes de terre","250 g légumes","100 g de fromage blanc 0 %"],"steps":["Fais cuire les pommes de terre.","Dore les cuisses 10 à 12 min, ajoute les légumes.","Écrase les pommes de terre avec un peu de fromage blanc.","Sers le tout ensemble."],"tips":"Retire la peau si tu veux alléger.","swap":"Pommes de terre ↔ riz.","shop":{"thigh":180,"potatoes":350,"veg":250,"fblanc":100}}
+];
+const DINNERS_PLUS=[
+{"id":"dp1","name":"Poulet, wok de légumes & riz","type":"Soir","tier":"plus","ingredients":["200 g poulet","300 g légumes pour wok","90 g riz cru","50 g oignon","Ail, gingembre"],"steps":["Fais cuire le riz.","Saisis le poulet en lamelles à feu vif.","Ajoute oignon et légumes wok, 6 min.","Sers sur le riz avec un trait de sauce soja."],"tips":"Le feu vif donne le côté « wok » : ne surcharge pas la poêle.","swap":"Riz ↔ nouilles.","shop":{"chicken":200,"wok":300,"rice":90,"onion":50}},
+{"id":"dp2","name":"Bœuf haché, pommes de terre & mozzarella gratinée","type":"Soir","tier":"plus","ingredients":["150 g bœuf haché","350 g pommes de terre","100 g champignons","100 g tomates","40 g mozzarella râpée"],"steps":["Fais cuire les pommes de terre en rondelles.","Fais revenir le bœuf avec champignons et tomates.","Dispose le tout dans un plat avec la mozzarella.","Gratine 8 min au four."],"tips":"Pas besoin de crème : la tomate lie l’ensemble.","swap":"Mozzarella ↔ emmental.","shop":{"patty":1.5,"potatoes":350,"mush":100,"rtom":100,"mozza":40}},
+{"id":"dp3","name":"Dinde, champignons & purée à l’emmental","type":"Soir","tier":"plus","ingredients":["210 g dinde","350 g pommes de terre","120 g champignons","30 g emmental râpé","150 g légumes"],"steps":["Fais cuire les pommes de terre et écrase-les avec l’emmental.","Émince la dinde et saisis-la.","Ajoute champignons et légumes, 6 min.","Sers avec la purée."],"tips":"Coupe les escalopes en fines lanières avant la cuisson.","swap":"Dinde ↔ poulet.","shop":{"turkey":210,"potatoes":350,"mush":120,"emmental":30,"veg":150}},
+{"id":"dp4","name":"Chili de bœuf aux haricots rouges & riz","type":"Soir","tier":"plus","ingredients":["150 g bœuf haché","100 g haricots rouges","90 g riz cru","150 g tomates","50 g oignon","150 g de fromage blanc 0 %","Cumin, paprika"],"steps":["Fais cuire le riz.","Fais revenir oignon et bœuf avec les épices.","Ajoute tomates et haricots, mijote 12 min.","Sers avec le riz et le fromage blanc en guise de crème."],"tips":"Encore meilleur réchauffé le lendemain.","swap":"Bœuf ↔ dinde.","shop":{"patty":1.5,"beans":100,"rice":90,"rtom":150,"onion":50,"fblanc":150}},
+{"id":"dp5","name":"Poulet, avocat-tomates & pommes de terre sautées","type":"Soir","tier":"plus","ingredients":["200 g poulet","350 g pommes de terre","1/2 avocat","150 g tomates","Herbes, citron"],"steps":["Fais cuire puis saute les pommes de terre.","Saisis le poulet 7 à 9 min.","Coupe avocat et tomates en dés, assaisonne de citron et d’herbes.","Sers le tout ensemble."],"tips":"Assaisonne la salade au dernier moment.","swap":"Pommes de terre ↔ riz.","shop":{"chicken":200,"potatoes":350,"avocado":0.5,"rtom":150}}
+];
+[BREAKFASTS,LUNCHES,DINNERS].forEach(a=>a.forEach(m=>{m.tier='std'}));
+// pool = recettes classiques (base des cycles) ; all = classiques + éco + gourmandes (ajustement au budget, remplacement d'un repas)
+const SLOTS=[{name:'Matin',ico:'☀️',pool:BREAKFASTS,all:[...BREAKFASTS,...BREAKFASTS_ECO,...BREAKFASTS_PLUS]},{name:'Midi',ico:'🍽️',pool:LUNCHES,all:[...LUNCHES,...LUNCHES_ECO,...LUNCHES_PLUS]},{name:'Soir',ico:'🌙',pool:DINNERS,all:[...DINNERS,...DINNERS_ECO,...DINNERS_PLUS]}];
+const MEAL_BY_ID={};SLOTS.forEach(s=>s.all.forEach(m=>{MEAL_BY_ID[m.id]=m}));
+const TIER_SCORE={eco:0,std:1,plus:2},TIER_LABEL={eco:'💶 Éco',std:'',plus:'✨ Gourmand'};
 const CAT_ORDER=['Protéines','Féculents','Légumineuses','Fruits & légumes','Épicerie'];
 const KEY='maRoutine_v1';
-const APP_VERSION='V2';
+const APP_VERSION='V3';
 
 function dateNumber(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return NaN;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return new Date(t).toISOString().slice(0,10)===v?t:NaN}
 function addDays(v,n){return new Date(dateNumber(v)+n*864e5).toISOString().slice(0,10)}
@@ -311,6 +364,8 @@ Object.entries(WF).forEach(([k,a])=>{
 Object.assign(WK_LABEL,{eggs:['œuf','œufs'],milk:['lait',''],potatoes:['pommes de terre',''],rice:['riz (cru)',''],pasta:['pâtes (crues)',''],chicken:['filet de poulet',''],onion:['oignon',''],beans:['haricots rouges cuits',''],oats:['flocons d’avoine',''],bread:['tranche de pain de mie','tranches de pain de mie'],banana:['banane','bananes']});
 const wkFood=k=>FOODS[k]||WFOODS[k];
 const wkNutr=k=>NUTR[k]||WNUTR[k];
+// aliments « protéines » : leurs quantités suivent les besoins en protéines de chaque personne (comme les féculents suivent les calories)
+const isProt=k=>wkFood(k).cat==='Protéines';
 function wkIng(k,q){
   const f=wkFood(k),l=WK_LABEL[k]||[k,''];
   if(f.unit==='g'||f.unit==='ml')return `${q} ${f.unit} ${l[0]}`;
@@ -489,18 +544,116 @@ const wkCache=new Map();
 // Calories et protéines de chaque recette, recalculées à partir des quantités (+ 40 kcal de matière grasse de cuisson midi et soir).
 // Les féculents sont la variable d'ajustement : on les augmente ou les réduit pour atteindre les calories du jour, les protéines restent.
 Object.values(MEAL_BY_ID).forEach(m=>{
-  let k=m.id[0]==='b'?0:40,p=0,sk=0,sp=0;
-  Object.entries(m.shop).forEach(([f,q])=>{k+=q*NUTR[f][0];p+=q*NUTR[f][1];if(STARCH.has(f)){sk+=q*NUTR[f][0];sp+=q*NUTR[f][1]}});
-  m.kcal=Math.round(k/5)*5;m.protein=Math.round(p);m.sk=sk;m.sp=sp;
+  let k=m.id[0]==='b'?0:40,p=0,sk=0,sp=0,pk=0,pp=0;
+  Object.entries(m.shop).forEach(([f,q])=>{const n=wkNutr(f);k+=q*n[0];p+=q*n[1];if(STARCH.has(f)){sk+=q*n[0];sp+=q*n[1]}else if(isProt(f)){pk+=q*n[0];pp+=q*n[1]}});
+  m.kcal=Math.round(k/5)*5;m.protein=Math.round(p);m.sk=sk;m.sp=sp;m.pk=pk;m.pp=pp;
 });
 
 /* ---------- État ---------- */
 const DEFAULT={
-  goals:{budget:230,margin:15,kcal:2100,protein:180,water:2500,auto:true,wkBudget:40,wkComp:true},
+  goals:{budget:230,margin:15,kcal:2100,protein:180,water:2500,auto:true,wkBudget:40,wkComp:true,upgrade:true},
   profile:{sex:'',age:0,height:0,weight:0,target:0,goal:'auto',rate:0.5,pal:1.3,protKg:2,adjust:0,kgForce:6,kgCourse:7,kgLight:3,prog:'rtg',days:null},
-  start:null,prices:{},checks:{},extras:{},water:{},swaps:{},off:{},offMeal:{},shop:{},spend:[],weights:[],rerolls:{},wksalt:{},wshop:{},wkoff:{},near:null,welcomed:false,hideInstall:false,
+  start:null,prices:{},checks:{},extras:{},water:{},swaps:{},off:{},offMeal:{},shop:{},spend:[],weights:[],rerolls:{},wksalt:{},wshop:{},wkoff:{},near:null,welcomed:false,hideInstall:false,people:null,activeId:null,
   fx:{rain:false,level:'low',color:'white',v:2}
 };
+/* ---------- Foyer : plusieurs personnes, chacune avec son profil, son objectif et ses portions ---------- */
+// Les menus sont communs (on cuisine une fois) ; les portions de chacun suivent ses calories (féculents) et, si activé, ses protéines.
+// Les courses et le budget sont ceux du foyer. La personne active est celle dont les données occupent state.profile, state.weights, state.checks…
+const PKEYS=['profile','weights','checks','extras','water','off','offMeal'],GKEYS=['kcal','protein','water','auto','wkComp'];
+const DIETS=[
+  {k:'egg',l:'Œufs',f:['eggs']},
+  {k:'dairy',l:'Produits laitiers',f:['petitsuisse','fblanc','mozza','emmental','cheddar','cream','milk']},
+  {k:'fish',l:'Poisson (thon)',f:['tuna']},
+  {k:'pork',l:'Porc et charcuterie',f:['ham','bacon','lardons','chorizo']},
+  {k:'beef',l:'Bœuf',f:['patty']},
+  {k:'poultry',l:'Volaille (poulet, dinde)',f:['chicken','thigh','turkey','kebab']},
+  {k:'gluten',l:'Gluten (pâtes, pain, semoule, avoine)',f:['pasta','bread','semolina','oats']},
+  {k:'legume',l:'Légumineuses (lentilles, haricots)',f:['lentils','beans']}
+];
+const SPORT_PRESETS=[
+  {k:'none',l:'Pas de sport',days:['rest','rest','rest','rest','rest','rest','rest'],pal:1.3},
+  {k:'walk',l:'Marche régulière',days:['rest','light','light','light','light','light','light'],pal:1.3},
+  {k:'w2',l:'2 séances par semaine',days:['rest','rest','course','rest','force','rest','light'],pal:1.3},
+  {k:'w3',l:'3 séances par semaine',days:['rest','force','rest','course','rest','force','light'],pal:1.3},
+  {k:'w5',l:'5 à 6 séances par semaine',days:['rest','force','course','force','course','force','course'],pal:1.3}
+];
+const FIGURES=['🙂','😎','👩','👨','👧','👦','🧑','👵','👴','🐱'];
+const POR_OPTIONS=[[0,'Ne mange pas le week-end à la maison'],[0.5,'Petite portion (×0,5)'],[0.75,'Portion réduite (×0,75)'],[1,'Portion normale'],[1.25,'Grosse portion (×1,25)']];
+const PDEFAULT_G={kcal:2000,protein:140,water:2500,auto:true,wkComp:true};
+const isDict=o=>o&&typeof o==='object'&&!Array.isArray(o);
+function normProfile(pr,owner){
+  if(pr.prog!=='custom'||!owner)pr.prog=owner&&pr.prog!=='custom'?'rtg':'custom';
+  if(pr.days&&typeof pr.days==='object'){for(let d=0;d<7;d++){const x=pr.days[d];pr.days[d]=x&&['rest','light','course','force'].includes(x.k)?{k:x.k,n:String(x.n||'').slice(0,40)}:{k:'rest',n:''}}}else pr.days=null;
+  if(pr.prog==='custom'&&!pr.days){pr.days={};['rest','force','course','force','course','force','course'].forEach((k,d)=>{pr.days[d]={k,n:''}})}
+}
+function normPD(d,owner){
+  d=isDict(d)?d:{};
+  const profile={...DEFAULT.profile,...(isDict(d.profile)?d.profile:{})};normProfile(profile,owner);
+  const g={...PDEFAULT_G,...(isDict(d.g)?d.g:{})};
+  ['kcal','protein','water'].forEach(k=>{if(!(g[k]>0))g[k]=PDEFAULT_G[k]});g.auto=g.auto!==false;g.wkComp=g.wkComp!==false;
+  return{profile,weights:Array.isArray(d.weights)?d.weights.filter(w=>w&&typeof w.d==='string'&&w.kg>0):[],checks:isDict(d.checks)?d.checks:{},extras:isDict(d.extras)?d.extras:{},water:isDict(d.water)?d.water:{},off:isDict(d.off)?d.off:{},offMeal:isDict(d.offMeal)?d.offMeal:{},g};
+}
+function normPerson(p,owner,active){
+  const por=Number(p.wkPortion);
+  return{id:String(p.id).slice(0,24),name:String(p.name||'').trim().slice(0,20)||(owner?'Moi':'Personne'),ico:FIGURES.includes(p.ico)?p.ico:'🙂',
+    protScale:typeof p.protScale==='boolean'?p.protScale:!owner,wkPortion:POR_OPTIONS.some(o=>o[0]===por)?por:1,
+    excl:Array.isArray(p.excl)?p.excl.filter(k=>DIETS.some(x=>x.k===k)):[],
+    d:active?{}:normPD(p.d,owner)};
+}
+const curPerson=()=>state.people.find(p=>p.id===state.activeId)||state.people[0];
+const isOwner=()=>curPerson()===state.people[0];
+function stash(){const p=curPerson();if(!p)return;p.d={};PKEYS.forEach(k=>{p.d[k]=state[k]});p.d.g={};GKEYS.forEach(k=>{p.d.g[k]=state.goals[k]})}
+function setActive(id){
+  if(id===state.activeId)return;
+  const p=state.people.find(x=>x.id===id);if(!p)return;
+  stash();
+  PKEYS.forEach(k=>{state[k]=p.d[k]});GKEYS.forEach(k=>{state.goals[k]=p.d.g[k]});
+  state.activeId=id;applyProgram();
+}
+function withPerson(id,fn){if(id===state.activeId)return fn();const prev=state.activeId;setActive(id);try{return fn()}finally{setActive(prev)}}
+function eachPerson(fn){return state.people.map(p=>p.id).map((id,i)=>withPerson(id,()=>fn(curPerson(),i)))}
+// données du foyer (recalculées après chaque changement) : poids de chaque personne dans le budget (ses calories moyennes), aliments à éviter
+let hhMemo=null;
+function hh(){
+  if(hhMemo&&hhMemo.ver===ver)return hhMemo;
+  const w=eachPerson(()=>{const E=energy();if(auto()&&E.ready){let t=0;for(let d=1;d<=5;d++)t+=E.targets[ACT[d].k];return t/5}return state.goals.kcal});
+  const avoid=new Set();state.people.forEach(p=>p.excl.forEach(k=>{const dt=DIETS.find(x=>x.k===k);if(dt)dt.f.forEach(f=>avoid.add(f))}));
+  hhMemo={ver,w,tot:w.reduce((a,b)=>a+b,0)||1,avoid};return hhMemo;
+}
+const mealOk=m=>!Object.keys(m.shop).some(k=>hh().avoid.has(k));
+// recettes de base d'un cycle : les classiques, sans les aliments évités par quelqu'un du foyer (si trop peu de recettes restent : on élargit, puis on laisse tel quel)
+function basePool(s){
+  const std=SLOTS[s].pool;if(!hh().avoid.size)return std;
+  let p=std.filter(mealOk);if(p.length>=4)return p;
+  p=SLOTS[s].all.filter(mealOk);return p.length>=4?p:std;
+}
+function optPool(s){
+  const all=SLOTS[s].all;if(!hh().avoid.size)return all;
+  const p=all.filter(mealOk);return p.length>=3?p:all;
+}
+const wkPortions=()=>state.people.reduce((a,p)=>a+p.wkPortion,0);
+const myPort=()=>curPerson().wkPortion;
+const hhNames=()=>state.people.map(p=>p.name).join(', ');
+// repas du foyer qui contiennent un aliment évité (par quelqu'un) : on prévient, sans bloquer
+function avoidedMeals(cs){
+  const av=hh().avoid;if(!av.size)return[];
+  const out=[],any=hhMask(cs);
+  for(let w=0;w<4;w++)for(let d=0;d<5;d++)for(let s=0;s<3;s++){
+    if(!any[w][d][s])continue;
+    const m=MEAL_BY_ID[idAt(cs,w,d,s)],bad=Object.keys(m.shop).filter(k=>av.has(k));
+    if(bad.length)out.push({w,d,s,m});
+  }
+  return out;
+}
+function whoAvoids(food){return state.people.filter(p=>p.excl.some(k=>{const dt=DIETS.find(x=>x.k===k);return dt&&dt.f.includes(food)})).map(p=>p.name)}
+function sportDays(key){const pr=SPORT_PRESETS.find(x=>x.k===key)||SPORT_PRESETS[0],days={};pr.days.forEach((k,d)=>{days[d]={k,n:''}});return{days,pal:pr.pal}}
+function makePerson(o){
+  const sp=sportDays(o.sport),id='p'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36);
+  const d=normPD({profile:{sex:o.sex,age:o.age,height:o.height,weight:o.weight,target:o.target||0,goal:o.goal||'auto',rate:0.5,pal:sp.pal,prog:'custom',days:sp.days}},false);
+  d.weights=[{d:todayKey(),kg:o.weight}];
+  return{id,name:o.name,ico:o.ico,protScale:true,wkPortion:1,excl:o.excl||[],d};
+}
+
 function load(){
   let saved={};try{saved=JSON.parse(store.get(KEY)||'{}')||{}}catch(e){saved={}}
   const base=structuredClone(DEFAULT);
@@ -510,19 +663,26 @@ function load(){
   ['prices','checks','extras','water','swaps','off','offMeal','shop','rerolls','wksalt','wshop','wkoff'].forEach(k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={}});
   ['spend','weights'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
   // programme de sport : programme par défaut ou programme personnel (un type d'activité par jour de la semaine)
-  const pr=s.profile;if(pr.prog!=='custom')pr.prog='rtg';
-  if(pr.days&&typeof pr.days==='object'){for(let d=0;d<7;d++){const x=pr.days[d];pr.days[d]=x&&['rest','light','course','force'].includes(x.k)?{k:x.k,n:String(x.n||'').slice(0,40)}:{k:'rest',n:''}}}else pr.days=null;
-  if(pr.prog==='custom'&&!pr.days){pr.days={};['rest','force','course','force','course','force','course'].forEach((k,d)=>{pr.days[d]={k,n:''}})}
+  // foyer : une personne au départ (« Moi ») ; la personne active occupe state.profile, state.weights, state.checks…
+  let people=Array.isArray(saved.people)?saved.people.filter(p=>p&&typeof p.id==='string'&&p.id):[];
+  if(!people.length)people=[{id:'p1',name:'Moi',ico:'🙂'}];
+  const seen=new Set();people=people.filter(p=>!seen.has(p.id)&&seen.add(p.id)).slice(0,6);
+  const activeId=people.some(p=>p.id===saved.activeId)?saved.activeId:people[0].id;
+  s.people=people.map((p,i)=>normPerson(p,i===0,p.id===activeId));s.activeId=activeId;
+  normProfile(s.profile,activeId===people[0].id);
+  s.goals.upgrade=s.goals.upgrade!==false;
   if(!s.near||typeof s.near!=='object'||!(s.near.lat>=-90&&s.near.lat<=90&&s.near.lon>=-180&&s.near.lon<=180))s.near=null;
   else s.near.km=[5,10,20,30].includes(s.near.km)?s.near.km:10;
   return s;
 }
 let state=load();
-function save(){store.set(KEY,JSON.stringify(state))}
+function save(){stash();store.set(KEY,JSON.stringify(state))}
 // Tout ce qui change les menus ou les quantités (jours, prix, budget, profil…) passe par bump() pour refaire les calculs.
 let ver=0;const cycleCache=new Map(),mealCache=new Map(),planCache=new Map();
-function bump(){ver++;mealCache.clear();cycleCache.clear();wkCache.clear()}
+const weekMemo=new Map(),tkMemo=new Map();
+function bump(){ver++;mealCache.clear();cycleCache.clear();wkCache.clear();weekMemo.clear();tkMemo.clear()}
 function resetCaches(){planCache.clear();bump()}
+
 
 /* ---------- Statistiques de visites facultatives : GoatCounter (sans cookie). Laisser vide = aucune statistique, aucune requête. ---------- */
 const STATS_CODE='';
@@ -680,7 +840,12 @@ function energy(adjust){
 }
 const auto=()=>state.goals.auto&&profileReady();
 // objectif du jour : calories du profil, moins la part du cheat meal du week-end à compenser (voir wkApplyComp)
-function targetKcal(date){const d=dow(date);if(auto()){const e=energy(),k=ACT[d].k;return Math.round(wkApplyComp(date,e,e.targets[k],e.tdee[k])/10)*10}return state.goals.kcal}
+function targetKcal(date){
+  const key=state.activeId+'|'+date,c=tkMemo.get(key);if(c!==undefined)return c;
+  const d=dow(date);let v;
+  if(auto()){const e=energy(),k=ACT[d].k;v=Math.round(wkApplyComp(date,e,e.targets[k],e.tdee[k])/10)*10}else v=state.goals.kcal;
+  tkMemo.set(key,v);return v;
+}
 function targetProtein(){return auto()?energy().protein:state.goals.protein}
 const rateOptions=mode=>mode==='bulk'?[[0.1,'Doux · +0,1 kg/sem'],[0.2,'Modéré · +0,2 kg/sem'],[0.3,'Rapide · +0,3 kg/sem']]:[[0.25,'Doux · −0,25 kg/sem'],[0.5,'Modéré · −0,5 kg/sem'],[0.75,'Rapide · −0,75 kg/sem']];
 
@@ -701,7 +866,7 @@ function sequence(pool,rand,count){
 }
 function buildCycle(seed){
   const rand=mulberry32(monthSeed(seed));
-  const seqs=SLOTS.map(s=>sequence(s.pool,rand,20));
+  const seqs=SLOTS.map((s,i)=>sequence(basePool(i),rand,20));
   return [0,1,2,3].map(w=>[0,1,2,3,4].map(d=>seqs.map(q=>q[w*5+d].id)));
 }
 const flatIds=weeks=>weeks.flat(2);
@@ -746,55 +911,100 @@ const SHARE=[0.30,0.36,0.34];   // part des calories du jour : matin, midi, soir
 const budgetPerDay=()=>state.goals.budget/20;
 const budgetPerMeal=()=>state.goals.budget/60;
 // budget dégressif : 230 € pour 60 repas = 3,83 € par repas (11,50 € par jour de 3 repas) ; chaque jour ou repas décoché retire sa part
-const cycleBudget=cs=>Math.round(budgetPerMeal()*cycleMeals(cs)*100)/100;
+// budget du foyer : chaque personne compte à proportion de ses calories ; un repas retiré par quelqu'un retire sa part. Pour une seule personne : 3,83 € par repas pour 230 €.
+function cycleMealsHH(cs){
+  const H=hh();let x=0;
+  eachPerson((p,i)=>{x+=H.w[i]*cycleMeals(cs)});
+  return x/H.tot;
+}
+const cycleBudget=cs=>Math.round(budgetPerMeal()*cycleMealsHH(cs)*100)/100;
 // marge de sécurité (imprévus, écarts de prix) : 15 € pour un cycle de 60 repas, au prorata des repas gardés
-const cycleMargin=cs=>Math.round(state.goals.margin*cycleMeals(cs)/60*100)/100;
+const cycleMargin=cs=>Math.round(state.goals.margin*cycleMealsHH(cs)/60*100)/100;
+// jours où au moins une personne mange à la maison
+function cycleDaysHH(cs){let n=0;const m=hhMask(cs);for(let w=0;w<4;w++)for(let d=0;d<5;d++)if(m[w][d].some(Boolean))n++;return n}
+// repas du foyer : [semaine][jour][repas] = au moins une personne mange ce repas à la maison
+function hhMask(cs){
+  const c=cycleCache.get('m|'+cs);if(c&&c.ver===ver)return c.m;
+  const m=[0,1,2,3].map(()=>[0,1,2,3,4].map(()=>[false,false,false]));
+  eachPerson(()=>{for(let w=0;w<4;w++)for(let d=0;d<5;d++)for(let s=0;s<3;s++)if(mealOn(cs,w,d,s))m[w][d][s]=true});
+  cycleCache.set('m|'+cs,{ver,m});return m;
+}
 const price=k=>{const v=state.prices[k];return Number.isFinite(v)&&v>0?v:wkFood(k).packPrice};
 
+const ING_KW={oats:'avoine',rice:'riz',pasta:'pâtes',potatoes:'pommes de terre',semolina:'semoule',bread:'pain',chicken:'poulet',thigh:'poulet',turkey:'dinde',tuna:'thon',eggs:'œuf',petitsuisse:'petits suisses',fblanc:'fromage blanc',patty:'bœuf',kebab:'poulet kebab',ham:'jambon',mozza:'mozzarella',emmental:'emmental',cheddar:'cheddar'};
 function scaleIngredient(txt,k,f){
-  // « 100 g riz cru » -> « 85 g riz cru » ; « 3 tranches pain complet » -> « 2,5 tranches pain complet »
+  // « 100 g riz cru » -> « 85 g riz cru » ; « 3 tranches pain complet » -> « 2,5 tranches pain complet » ; « 3 œufs » -> « 2,5 œufs »
   const m=/^(\d+(?:[.,]\d+)?)\s*(g|ml|tranches?)?\s+(.*)$/.exec(txt);
   if(!m)return txt;
-  const kw={oats:'avoine',rice:'riz',pasta:'pâtes',potatoes:'pommes de terre',semolina:'semoule',bread:'pain'}[k];
+  const kw=ING_KW[k];
   if(!kw||!m[3].toLowerCase().includes(kw))return txt;
   let q=parseFloat(m[1].replace(',','.'))*f;
-  if(m[2]==='g'||m[2]==='ml')return `${Math.max(5,Math.round(q/5)*5)} ${m[2]} ${m[3]}`;
+  if(m[2]==='g'||m[2]==='ml'){
+    const qq=Math.max(5,Math.round(q/5)*5);
+    const rest=m[3].replace(/\((\d+(?:[.,]\d+)?) pots?\)/,()=>{const n=qq/60;return `(${fmtN(n,1)} pot${n>1?'s':''})`});
+    return `${qq} ${m[2]} ${rest}`;
+  }
   q=Math.max(0.5,Math.round(q*2)/2);
-  return `${fmtN(q,1)} ${q>1?'tranches':'tranche'} ${m[3]}`;
+  if(m[2])return `${fmtN(q,1)} ${q>1?'tranches':'tranche'} ${m[3]}`;
+  let rest=m[3];
+  if(/^œufs?\b/.test(rest))rest=rest.replace(/^œufs?/,q>1?'œufs':'œuf');
+  else if(/^boîtes?\b/.test(rest))rest=rest.replace(/^boîtes?/,q>1?'boîtes':'boîte');
+  return `${fmtN(q,1)} ${rest}`;
 }
-// f = facteur appliqué aux féculents de la recette (1 = recette d'origine)
-function scaleMeal(m,f){
-  const ck=m.id+'|'+f;
+// f = facteur appliqué aux féculents de la recette (1 = recette d'origine), g = facteur appliqué aux protéines (1 = recette d'origine)
+function scaleMeal(m,f,g=1){
+  const ck=m.id+'|'+f+'|'+g;
   if(mealCache.has(ck))return mealCache.get(ck);
   const shop={};let cost=0.2;
-  Object.entries(m.shop).forEach(([k,q])=>{const qq=STARCH.has(k)?q*f:q;shop[k]=qq;cost+=qq/FOODS[k].packSize*price(k)});
+  Object.entries(m.shop).forEach(([k,q])=>{const qq=STARCH.has(k)?q*f:(g!==1&&isProt(k))?q*g:q;shop[k]=qq;cost+=qq/wkFood(k).packSize*price(k)});
   let ingredients=m.ingredients;
-  if(f!==1)ingredients=m.ingredients.map(t=>{for(const k of Object.keys(m.shop))if(STARCH.has(k)){const r=scaleIngredient(t,k,f);if(r!==t)return r}return t});
-  const res={...m,f,kcal:Math.round((m.kcal+(f-1)*m.sk)/5)*5,protein:Math.round(m.protein+(f-1)*m.sp),cost:Math.round(cost*100)/100,shop,ingredients};
+  if(f!==1||g!==1)ingredients=m.ingredients.map(t=>{for(const k of Object.keys(m.shop)){const ff=STARCH.has(k)?f:isProt(k)?g:1;if(ff!==1){const r=scaleIngredient(t,k,ff);if(r!==t)return r}}return t});
+  const res={...m,f,g,kcal:Math.round((m.kcal+(f-1)*m.sk+(g-1)*m.pk)/5)*5,protein:Math.round(m.protein+(f-1)*m.sp+(g-1)*m.pp),cost:Math.round(cost*100)/100,shop,ingredients};
   mealCache.set(ck,res);return res;
+}
+// g : si la personne adapte ses portions de protéines, les protéines du jour visent son objectif (0,5 à 1,3) ; f : les féculents complètent pour atteindre les calories
+function protFactor(base,on,share,date){
+  if(!curPerson().protScale)return 1;
+  let P=0,PP=0;base.forEach((m,s)=>{if(on[s]){P+=m.protein;PP+=m.pp}});
+  if(PP<=0)return 1;
+  return Math.round(Math.min(1.3,Math.max(0.5,1+(targetProtein()*share-P)/PP))*20)/20;
 }
 // facteur de féculents du jour pour atteindre les calories visées sur les repas gardés (0,5 à 1,8, par pas de 0,05)
 function scaledDay(date,ids,mask){
   const base=ids.map(i=>MEAL_BY_ID[i]),on=mask||[true,true,true];
   const share=on.reduce((a,v,s)=>a+(v?SHARE[s]:0),0);
-  let S=0,B=0;base.forEach((m,s)=>{if(on[s]){S+=m.sk;B+=m.kcal}});
+  const g=share>0?protFactor(base,on,share,date):1;
+  let S=0,B=0;base.forEach((m,s)=>{if(on[s]){S+=m.sk;B+=m.kcal+(g-1)*m.pk}});
   let f=1;
   if(S>0)f=Math.round(Math.min(1.8,Math.max(0.5,1+(targetKcal(date)*share-B)/S))*20)/20;
-  return{f,share,meals:base.map(m=>scaleMeal(m,f))};
+  return{f,g,share,meals:base.map(m=>scaleMeal(m,f,g))};
 }
 
-// menus effectifs d'un cycle : menus de base, ajustés au budget quand les jours choisis le demandent
-function planCost(cs,ids){
-  const inv={};let total=0;
-  for(let w=0;w<4;w++){
-    const needs={};
+// menus effectifs d'un cycle : menus de base, ajustés au budget du foyer dans les deux sens
+//  - budget trop juste : des repas sont remplacés par des recettes moins chères (éco en dernier recours) ;
+//  - budget confortable : des repas passent à des recettes plus gourmandes (viande, légumes frais, fromage…) tant que les courses restent dans le budget.
+const effWeek=(cs,w,wkIds)=>wkIds.map((day,d)=>day.map((id,s)=>{const sw=state.swaps[`${cs}|${w}|${d}|${s}`];return MEAL_BY_ID[sw]?sw:id}));
+// besoins de toute la maison pour une semaine (somme des portions de chaque personne), mémorisés pour accélérer les essais
+function hhWeekNeeds(cs,w,wkIds){
+  const key=cs+'|'+w+'|'+wkIds.map(d=>d.join(',')).join(';');
+  let r=weekMemo.get(key);if(r)return r;
+  r={};
+  eachPerson(()=>{
     for(let d=0;d<5;d++){
       const mask=dayMask(cs,w,d);
       if(!mask.some(Boolean))continue;
-      scaledDay(dayDate(cs,w,d),ids[w][d],mask).meals.forEach((m,s)=>{if(mask[s])Object.entries(m.shop).forEach(([k,q])=>{needs[k]=(needs[k]||0)+q})});
+      scaledDay(dayDate(cs,w,d),wkIds[d],mask).meals.forEach((m,s)=>{if(mask[s])for(const k in m.shop)r[k]=(r[k]||0)+m.shop[k]});
     }
+  });
+  if(weekMemo.size>4000)weekMemo.clear();
+  weekMemo.set(key,r);return r;
+}
+function planCost(cs,ids){
+  const inv={};let total=0;
+  for(let w=0;w<4;w++){
+    const needs=hhWeekNeeds(cs,w,effWeek(cs,w,ids[w]));
     Object.entries(needs).forEach(([k,need])=>{
-      const f=FOODS[k],avail=inv[k]||0,deficit=Math.max(0,need-avail);
+      const f=wkFood(k),avail=inv[k]||0,deficit=Math.max(0,need-avail);
       let bought=0;
       if(deficit>0){const u=Math.ceil(deficit/f.packSize-1e-9);bought=u*f.packSize;total+=u*price(k)}
       inv[k]=Math.max(0,avail+bought-need);
@@ -802,35 +1012,72 @@ function planCost(cs,ids){
   }
   return total;
 }
-function optimizeIds(cs,base){
-  const budget=cycleBudget(cs)-cycleMargin(cs),ids=base.map(w=>w.map(d=>d.slice()));
-  const info={changed:0,before:planCost(cs,ids),after:0};
+function optimizeIds(cs,base,budgetOverride,noUp){
+  const any=hhMask(cs),budget=budgetOverride!=null?budgetOverride:cycleBudget(cs)-cycleMargin(cs),ids=base.map(w=>w.map(d=>d.slice()));
+  const pools=[0,1,2].map(optPool),banned=new Set();
+  const info={down:0,up:0,before:planCost(cs,ids),after:0,budget,changed:0};
   let cost=info.before;
-  if(cost<=budget){info.after=cost;return{ids,info}}
-  for(let it=0;it<30&&cost>budget*0.98;it++){
+  const free=(w,d,s)=>any[w][d][s]&&!state.swaps[`${cs}|${w}|${d}|${s}`];
+  const dup=(w,d,s,id)=>{for(let d2=0;d2<5;d2++)if(d2!==d&&any[w][d2][s]&&ids[w][d2][s]===id)return true;return false};
+  const unit=m=>scaleMeal(m,1).cost;
+  // 1) budget trop juste : on remplace d'abord les repas où l'économie est la plus grande pour la plus petite perte de gamme
+  for(let it=0;it<140&&cost>budget*0.98;it++){
     let best=null;
-    for(let w=0;w<4;w++)for(let d=0;d<5;d++){
-      for(let s=0;s<3;s++){
-        if(!mealOn(cs,w,d,s)||state.swaps[`${cs}|${w}|${d}|${s}`])continue;
-        const cur=ids[w][d][s];
-        for(const m of SLOTS[s].pool){
-          if(m.id===cur)continue;
-          let dup=false;for(let d2=0;d2<5;d2++)if(d2!==d&&mealOn(cs,w,d2,s)&&ids[w][d2][s]===m.id)dup=true;
-          if(dup)continue;
-          ids[w][d][s]=m.id;const c=planCost(cs,ids);ids[w][d][s]=cur;
-          if(!best||c<best.c)best={w,d,s,id:m.id,c};
-        }
+    for(let w=0;w<4;w++)for(let d=0;d<5;d++)for(let s=0;s<3;s++){
+      if(!free(w,d,s))continue;
+      const cur=MEAL_BY_ID[ids[w][d][s]],cu=unit(cur),cs0=TIER_SCORE[cur.tier];
+      for(const m of pools[s]){
+        if(m.id===cur.id||dup(w,d,s,m.id)||banned.has(w+'|'+d+'|'+s+'|'+m.id))continue;
+        const save=cu-unit(m);if(save<=0.02)continue;
+        const loss=Math.max(0,cs0-TIER_SCORE[m.tier]),crit=save/(0.6+loss);
+        if(!best||crit>best.crit)best={w,d,s,id:m.id,crit};
       }
     }
-    if(!best||best.c>=cost-0.01)break;
-    ids[best.w][best.d][best.s]=best.id;cost=best.c;info.changed++;
+    if(!best)break;
+    // on applique l'économie même si le total ne baisse pas tout de suite (les courses se paient au lot : il faut souvent plusieurs remplacements pour économiser un lot)
+    ids[best.w][best.d][best.s]=best.id;
+    cost=planCost(cs,ids);info.down++;
   }
-  info.after=cost;return{ids,info};
+  // 2) budget confortable : on monte en gamme les repas les moins chers à améliorer, en répartissant sur les semaines
+  if(!noUp&&state.goals.upgrade!==false&&cost<budget*0.985){
+    const weekUp=[0,0,0,0];
+    for(let it=0;it<90;it++){
+      const cands=[];
+      for(let w=0;w<4;w++)for(let d=0;d<5;d++)for(let s=0;s<3;s++){
+        if(!free(w,d,s))continue;
+        const cur=MEAL_BY_ID[ids[w][d][s]],cu=unit(cur),cs0=TIER_SCORE[cur.tier];
+        for(const m of pools[s]){
+          const gain=TIER_SCORE[m.tier]-cs0;
+          if(gain<=0||dup(w,d,s,m.id)||banned.has(w+'|'+d+'|'+s+'|'+m.id))continue;
+          cands.push({w,d,s,id:m.id,crit:Math.max(unit(m)-cu,0.02)/gain*(1+0.18*weekUp[w])});
+        }
+      }
+      if(!cands.length)break;
+      cands.sort((a,b)=>a.crit-b.crit);
+      let done=false;
+      for(const b of cands.slice(0,6)){
+        const prev=ids[b.w][b.d][b.s];ids[b.w][b.d][b.s]=b.id;
+        const c=planCost(cs,ids);
+        if(c<=budget*0.985){cost=c;weekUp[b.w]++;info.up++;done=true;break}
+        ids[b.w][b.d][b.s]=prev;banned.add(b.w+'|'+b.d+'|'+b.s+'|'+b.id);
+      }
+      if(!done)break;
+    }
+  }
+  info.after=cost;info.changed=info.down+info.up;
+  return{ids,info};
 }
 function cycleIds(cs){
   const c=cycleCache.get(cs);if(c&&c.ver===ver)return c;
   const o=optimizeIds(cs,planFor(cs).weeks),res={ver,ids:o.ids,info:o.info};
   cycleCache.set(cs,res);return res;
+}
+// fourchette de budget pour le foyer : le moins cher possible avec les recettes éco, et le maximum utile avec les recettes gourmandes
+function budgetBounds(cs){
+  const c=cycleIds(cs);if(c.bounds)return c.bounds;
+  const base=planFor(cs).weeks,mg=cycleMargin(cs);
+  const lo=optimizeIds(cs,base,0,true).info.after+mg,hi=optimizeIds(cs,base,1e9).info.after+mg;
+  c.bounds={lo:Math.round(lo),hi:Math.round(Math.max(hi,lo))};return c.bounds;
 }
 function idAt(cs,w,d,s){
   const sw=state.swaps[`${cs}|${w}|${d}|${s}`];
@@ -841,23 +1088,17 @@ const mealSwapped=(cs,w,d,s)=>{const sw=state.swaps[`${cs}|${w}|${d}|${s}`];retu
 function dayPlan(cs,w,d){
   const date=dayDate(cs,w,d),mask=dayMask(cs,w,d),sd=scaledDay(date,[0,1,2].map(s=>idAt(cs,w,d,s)),mask);
   const tot=sd.meals.reduce((a,m,s)=>mask[s]?{kcal:a.kcal+m.kcal,prot:a.prot+m.protein,cost:a.cost+m.cost}:a,{kcal:0,prot:0,cost:0});
-  return{date,f:sd.f,meals:sd.meals,tot,on:mask,any:mask.some(Boolean),target:Math.round(targetKcal(date)*sd.share),fullTarget:targetKcal(date),dayOff:!dayOn(cs,w,d)};
+  return{date,f:sd.f,g:sd.g,meals:sd.meals,tot,on:mask,any:mask.some(Boolean),target:Math.round(targetKcal(date)*sd.share),fullTarget:targetKcal(date),dayOff:!dayOn(cs,w,d)};
 }
 
-function weekNeeds(cs,w){
-  const t={};
-  for(let d=0;d<5;d++){
-    const P=dayPlan(cs,w,d);
-    P.meals.forEach((m,s)=>{if(P.on[s])Object.entries(m.shop).forEach(([k,v])=>{t[k]=(t[k]||0)+v})});
-  }
-  return t;
-}
+// besoins de toute la maison pour une semaine (somme des portions de chaque personne)
+function weekNeeds(cs,w){return hhWeekNeeds(cs,w,effWeek(cs,w,cycleIds(cs).ids[w]))}
 function purchasePlan(cs){
   const inv={},weeks=[];let total=0;
   for(let w=0;w<4;w++){
     const needs=weekNeeds(cs,w),buys={};let cost=0;
     Object.entries(needs).forEach(([k,need])=>{
-      const f=FOODS[k],avail=inv[k]||0,deficit=Math.max(0,need-avail);
+      const f=wkFood(k),avail=inv[k]||0,deficit=Math.max(0,need-avail);
       let units=0,bought=0,c=0;
       if(deficit>0){units=Math.ceil(deficit/f.packSize-1e-9);bought=units*f.packSize;c=units*price(k)}
       const left=Math.max(0,avail+bought-need);inv[k]=left;
@@ -877,7 +1118,7 @@ function fmtQty(k,v){
   if(f.unit==='boîte')return n+' boîte'+(n>1?'s':'');
   return String(v);
 }
-const buyText=(k,p)=>FOODS[k].loose?`${p.units} ${p.units>1?FOODS[k].pack.toLowerCase():FOODS[k].pack.toLowerCase().replace(/s$/,'')}`:`${p.units} × ${FOODS[k].packLabel}`;
+const buyText=(k,p)=>wkFood(k).loose?`${p.units} ${p.units>1?wkFood(k).pack.toLowerCase():wkFood(k).pack.toLowerCase().replace(/s$/,'')}`:`${p.units} × ${wkFood(k).packLabel}`;
 function cycleSpend(cs){const end=addDays(cs,27);return state.spend.filter(x=>x.d>=cs&&x.d<=end).reduce((a,x)=>a+x.a,0)}
 // reste sur le budget initial à la fin du cycle : budget - le plus grand des achats prévus (liste ajustée) + marge, et de ce qui est déjà dépensé
 function budgetLeft(cs){
@@ -977,7 +1218,7 @@ function renderToday(){
     <div class="small muted gap" style="text-align:center">${E.kcal===0?'Coche tes repas au fil de la journée.':(remK>0||remP>0?`Il te reste <b>${kc(remK)} kcal</b> et <b>${kc(remP)} g</b> de protéines pour atteindre tes objectifs.`:'Objectifs du jour atteints.')}${nPlanned<3?' Pour un repas retiré, note ce que tu manges ailleurs avec « Ajout libre ».':''}</div>
     <div class="gap"><div class="rb small"><span>💧 Eau</span><span><b>${fmtN(water/1000)} L</b> / ${fmtN(wGoal/1000)} L</span></div>${bar(water/wGoal,'blue')}
     <div class="btns"><button class="btn sm" data-act="water" data-v="-250">− 250 ml</button><button class="btn sm gold" data-act="water" data-v="250">+ 250 ml</button><button class="btn sm" data-act="water" data-v="500">+ 500 ml</button></div></div>
-    <div class="gap"><div class="rb small"><span>🛒 Budget du cycle (${cycleMeals(cs)} repas)</span><span><b>${euro(spent)}</b> / ${euro(bud)}</span></div>${bar(bud>0?spent/bud:0)}
+    <div class="gap"><div class="rb small"><span>🛒 Budget du cycle${state.people.length>1?' du foyer':''} (${fmtN(cycleMealsHH(cs),state.people.length>1?1:0)} repas)</span><span><b>${euro(spent)}</b> / ${euro(bud)}</span></div>${bar(bud>0?spent/bud:0)}
     <div class="small muted" style="margin-top:6px">${bl.left>=0?`Reste prévu à la fin du cycle : <b class="ok">${euro(bl.left)}</b> sur ton budget initial de ${euro(bl.init)} (marge de ${euro(bl.margin)} comprise).`:`Dépassement prévu : <b class="bad">${euro(-bl.left)}</b> au-delà de ton budget initial de ${euro(bl.init)}.`}</div></div></section>`;
   h+=`<section class="card"><div class="rb"><h3>Repas du jour</h3><span class="small muted">${kc(plan.tot.kcal)} kcal · ${kc(plan.tot.prot)} g</span></div>${fText(plan.f)?`<div class="small muted">${fText(plan.f)} pour atteindre ${kc(plan.target)} kcal</div>`:''}`;
   plan.meals.forEach((m,s)=>{h+=mealRow(m,s,today,cs,p.week,di,'eat')});
@@ -1005,7 +1246,7 @@ function renderWeekend(today){
   }
   const n=daysOn(cs,p.week),m=weekMeals(cs,p.week);
   h+=`<section class="card"><div class="rb"><h3>Semaine du ${dShort(next)}</h3>${chip(m+' / 15 repas',m===15?'good':'warn')}</div>
-    <p class="muted small gap">Touche les jours où tu veux des repas à la maison (et décoche des repas seuls dans les menus) : les courses et le budget s’adaptent (${euro(budgetPerMeal())} par repas). ${n} jour${n>1?'s':''} planifié${n>1?'s':''}.</p>
+    <p class="muted small gap">Touche les jours où tu veux des repas à la maison (et décoche des repas seuls dans les menus) : les courses et le budget s’adaptent (${euro(myMealBudget())} par repas). ${n} jour${n>1?'s':''} planifié${n>1?'s':''}.</p>
     ${dayButtons(cs,p.week)}
     <div class="btns"><button class="btn gold" data-act="goto" data-tab="shop">Ouvrir la liste de courses</button><button class="btn" data-act="goto" data-tab="menus">Voir les menus</button></div></section>`;
   h+=goalCards(today)+`<section class="card"><div class="eyebrow">Conseil</div><p class="gap">${esc(tipOfDay(today))}</p></section>`;
@@ -1015,12 +1256,12 @@ function renderWeekend(today){
 // mode 'eat' (onglet Aujourd'hui) : la case = « mangé » ; « Retirer » retire le repas des courses et du budget
 function mealRow(m,s,date,cs,w,di,mode){
   const mk=`${cs}|${w}|${di}|${s}`,planned=mealOn(cs,w,di,s),sw=mealSwapped(cs,w,di,s);
-  const head=`<div class="t">${SLOTS[s].ico} ${SLOTS[s].name}${sw?' · remplacé':''}</div><button class="n" data-act="recipe" data-id="${m.id}" data-f="${m.f}">${esc(m.name)}</button>`;
+  const head=`<div class="t">${SLOTS[s].ico} ${SLOTS[s].name}${sw?' · remplacé':''}${TIER_LABEL[m.tier]?' · '+TIER_LABEL[m.tier]:''}</div><button class="n" data-act="recipe" data-id="${m.id}" data-f="${m.f}" data-g="${m.g||1}">${esc(m.name)}</button>`;
   const change=`<button class="sw" data-act="swap" data-cs="${cs}" data-w="${w}" data-d="${di}" data-s="${s}">↻ changer</button>`;
   if(!planned){
     return `<div class="meal done">${mode==='plan'?`<input class="chk" type="checkbox" data-chg="mealon" data-k="${mk}" aria-label="Remettre au menu">`:'<span></span>'}<div>${head}<div class="m">Retiré : plus dans les courses ni dans le budget</div></div><div class="c"><button class="sw" data-act="mealtoggle" data-k="${mk}">Remettre</button></div></div>`;
   }
-  const info=`<div class="m">${m.kcal} kcal · <b>${m.protein} g</b> de protéines</div>`;
+  const info=`<div class="m">${m.kcal} kcal · <b>${m.protein} g</b> de protéines</div>`+othersLine(cs,w,di,s);
   if(mode==='plan')return `<div class="meal"><input class="chk" type="checkbox" data-chg="mealon" data-k="${mk}" checked aria-label="Au menu : décocher pour retirer des courses"><div>${head}${info}</div><div class="c">${euro(m.cost)}${change}</div></div>`;
   const k=`${date}|${s}`,on=!!state.checks[k];
   return `<div class="meal ${on?'done':''}"><input class="chk" type="checkbox" data-chg="meal" data-k="${k}" ${on?'checked':''} aria-label="Repas mangé"><div>${head}${info}</div><div class="c">${euro(m.cost)}${change}<button class="sw" data-act="mealtoggle" data-k="${mk}">Retirer</button></div></div>`;
@@ -1041,14 +1282,13 @@ function dayToggles(c){
   const n=daysOn(c.cs,c.w),m=weekMeals(c.cs,c.w);
   return `<div class="card"><div class="rb"><h3>Jours et repas planifiés</h3>${chip(m+' / 15 repas',m===15?'good':'warn')}</div>
     ${dayButtons(c.cs,c.w)}
-    <div class="small muted gap">Touche un jour pour le retirer ou le remettre, ou décoche un repas seul dans les menus (restaurant, repas ailleurs…) : il disparaît des courses et son budget (${euro(budgetPerMeal())} par repas) est retiré. ${n} jour${n>1?'s':''}, ${m} repas : budget de la semaine <b>${euro(budgetPerMeal()*m)}</b>.</div></div>`;
+    <div class="small muted gap">Touche un jour pour le retirer ou le remettre, ou décoche un repas seul dans les menus (restaurant, repas ailleurs…) : il disparaît des courses et son budget (${euro(myMealBudget())} par repas) est retiré. ${n} jour${n>1?'s':''}, ${m} repas : budget de la semaine <b>${euro(myMealBudget()*m)}</b>.</div></div>`;
 }
 function renderMenus(){
   ensureStart();
   const c=uiCycle(),cs=c.cs,today=todayKey();
   let h=cycleNav(c)+weekSeg(c)+dayToggles(c)+`<div class="note">La case de chaque repas veut dire « au menu » : décoche-la pour retirer ce repas des courses et du budget. Pour noter ce que tu as mangé, va dans Aujourd’hui.</div>`;
-  const info=cycleIds(cs).info;
-  if(info.changed>0)h+=`<div class="okbox">Menus ajustés au budget : ${info.changed} repas remplacés par des recettes moins chères pour tenir ${euro(cycleBudget(cs))}.</div>`;
+  h+=hhNote()+budgetBanner(cs);
   let wk={kcal:0,prot:0,cost:0},nOn=0;
   for(let d=0;d<5;d++){
     const P=dayPlan(cs,c.w,d),act=actOf(P.date);
@@ -1068,7 +1308,7 @@ function renderMenus(){
 // Thème du mois (change chaque mois), recettes différentes chaque week-end, courses au conditionnement (les restes qui se gardent servent aux week-ends suivants du mois).
 // Chaque repas se retire (case décochée) : il sort des courses, du budget et du bilan calorique, et l'argent économisé s'affiche.
 const wkBudget=()=>{const v=state.goals.wkBudget;return v>0?v:40};
-function wkNeeds(recs){const t={};recs.forEach(r=>Object.entries(r.shop).forEach(([k,q])=>{t[k]=(t[k]||0)+q}));return t}
+function wkNeeds(recs){const t={},H=wkPortions();recs.forEach(r=>Object.entries(r.shop).forEach(([k,q])=>{t[k]=(t[k]||0)+q*H}));return t}
 function wkBuy(recs,inv){
   const needs=wkNeeds(recs),buys={},next={};let total=0;
   Object.keys(inv).forEach(k=>{if(!(k in needs)&&!WK_FRESH.has(k))next[k]=inv[k]});
@@ -1132,14 +1372,15 @@ function wkDefaultSat(){const t=todayKey(),d=dow(t);return d===6?t:d===0?addDays
 const WK_SLOT_ICO=['☀️','🍽️','🌙'];
 // repas d'un jour : 0 = samedi, 1 = dimanche (indices 0 à 2 et 3 à 5)
 const wkDay=(P,day)=>P.recs.slice(day*3,day*3+3);
-const wkDayTot=(P,day)=>wkDay(P,day).reduce((a,r,s)=>P.on[day*3+s]?{kcal:a.kcal+r.kcal,prot:a.prot+r.protein}:a,{kcal:0,prot:0});
+const wkDayTot=(P,day)=>wkDay(P,day).reduce((a,r,s)=>P.on[day*3+s]?{kcal:a.kcal+r.kcal*myPort(),prot:a.prot+r.protein*myPort()}:a,{kcal:0,prot:0});
 
 /* ---------- Bilan calorique du week-end et compensation en semaine ---------- */
 // kcal au-dessus (+) ou en dessous (−) de la dépense estimée, pour les repas gardés (part de la journée comme en semaine : 30 / 36 / 34 %)
 function wkSurplus(sat){
   const E=energy();if(!E.ready)return 0;
+  const port=myPort();if(!(port>0))return 0;
   const P=wkPlan(sat);let s=0;
-  [0,1].forEach(day=>{let k=0,sh=0;[0,1,2].forEach(sl=>{const n=day*3+sl;if(P.on[n]){k+=P.recs[n].kcal;sh+=SHARE[sl]}});s+=k-E.tdee[ACT[dow(addDays(sat,day))].k]*sh});
+  [0,1].forEach(day=>{let k=0,sh=0;[0,1,2].forEach(sl=>{const n=day*3+sl;if(P.on[n]){k+=P.recs[n].kcal*port;sh+=SHARE[sl]}});s+=k-E.tdee[ACT[dow(addDays(sat,day))].k]*sh});
   return s;
 }
 // le surplus du week-end est retiré en semaine : réparti sur les 5 jours du lundi au vendredi qui précèdent, sans passer sous la limite de sécurité
@@ -1164,7 +1405,7 @@ function wkMealRow(P,n){
   const r=P.recs[n],s=n%3,k=`${P.sat}|${n}`;
   const head=`<div class="t">${WK_SLOT_ICO[s]} ${['Matin','Midi','Soir'][s]}</div><button class="n" data-act="wkrecipe" data-id="${r.id}">${esc(r.name)}</button>`;
   if(!P.on[n])return `<div class="meal done"><input class="chk" type="checkbox" data-chg="wkmeal" data-k="${k}" aria-label="Remettre au menu"><div>${head}<div class="m">Retiré : plus dans les courses, le budget ni le bilan calorique</div></div><div class="c"><button class="sw" data-act="wkmealtoggle" data-k="${k}">Remettre</button></div></div>`;
-  return `<div class="meal"><input class="chk" type="checkbox" data-chg="wkmeal" data-k="${k}" checked aria-label="Au menu : décocher pour retirer des courses"><div>${head}<div class="m">${r.kcal} kcal · <b>${r.protein} g</b> de protéines</div></div><div class="c">${euro(wkRecipeCost(r))}</div></div>`;
+  return `<div class="meal"><input class="chk" type="checkbox" data-chg="wkmeal" data-k="${k}" checked aria-label="Au menu : décocher pour retirer des courses"><div>${head}<div class="m">${Math.round(r.kcal*myPort())} kcal · <b>${Math.round(r.protein*myPort())} g</b> de protéines${myPort()!==1?` (portion ×${fmtN(myPort(),2)})`:''}</div></div><div class="c">${euro(wkRecipeCost(r))}</div></div>`;
 }
 function wkShopRow(P,k){
   const p=P.buy.buys[k],f=wkFood(k),ck=`${P.sat}|${k}`,on=!!state.wshop[ck],unit=price(k);
@@ -1225,7 +1466,7 @@ function renderCheat(){
     h+=`<section class="card"><div class="rb"><h3>${cat}</h3><span class="small muted">${euro(items.reduce((a,k)=>a+B.buys[k].cost,0))}</span></div>${items.map(k=>wkShopRow(P,k)).join('')}</section>`;
   });
   if(stock.length)h+=`<section class="card"><h3>Déjà en stock (restes d’un week-end précédent)</h3>${stock.map(k=>wkShopRow(P,k)).join('')}</section>`;
-  h+=`<div class="note">${WK_PRICE_SRC} Huile, sel, poivre, ail, épices et herbes sont des fonds de placard. Les quantités sont pour une personne. Les calories sont calculées à partir des quantités.</div>`;
+  h+=`<div class="note">${WK_PRICE_SRC} Huile, sel, poivre, ail, épices et herbes sont des fonds de placard. Les quantités sont calculées pour ${fmtN(wkPortions(),2)} portion${wkPortions()>1?'s':''} (${esc(hhNames())}). Les calories sont calculées à partir des quantités.</div>`;
   return h;
 }
 function wkRecipeBody(r){
@@ -1400,40 +1641,39 @@ function nearApply(){
 /* --- Courses et budget --- */
 function renderShop(){
   ensureStart();
-  const c=uiCycle(),cs=c.cs,pp=purchasePlan(cs),wk=pp.weeks[c.w],bud=cycleBudget(cs),nDays=cycleDays(cs),nMeals=cycleMeals(cs),spent=cycleSpend(cs);
-  let h=cycleNav(c);
+  const c=uiCycle(),cs=c.cs,pp=purchasePlan(cs),wk=pp.weeks[c.w],bud=cycleBudget(cs),nDays=cycleDaysHH(cs),nMeals=Math.round(cycleMealsHH(cs)*10)/10,spent=cycleSpend(cs);
+  let h=cycleNav(c)+hhNote();
   const init=state.goals.budget,margin=cycleMargin(cs),need=pp.total+margin,left=init-Math.max(need,spent);
   h+=`<section class="card hero"><div class="rb"><h2>Budget du cycle</h2>${chip(nMeals===0?'aucun repas':need<=bud+0.005?'dans le budget':'au-dessus',nMeals===0?'plain':need<=bud+0.005?'good':'red')}</div>
     <div class="eyebrow gap">Reste à la fin du cycle</div><div class="big ${left>=0?'ok':'bad'}">${euro(left)}</div>
     <div class="small muted">${left>=0?`sur ton budget initial de ${euro(init)}`:`de dépassement sur ton budget initial de ${euro(init)}`}. La liste de courses se recalcule dès que tu retires un jour ou un repas : ce que tu économises s’ajoute à ce reste.</div>
-    <div class="kv"><span>Budget initial</span><span>${euro(init)}</span><span>Courses prévues (liste ajustée)</span><span>${euro(pp.total)}</span><span>Marge de sécurité</span><span>+ ${euro(margin)}</span><span>Courses avec marge</span><span>${euro(need)}</span><span>Dépensé réellement</span><span>${euro(spent)}</span><span>Repas planifiés</span><span>${nMeals} / 60 (${nDays} jours)</span><span>Budget ajusté à ces repas</span><span>${euro(bud)}</span><span>Reste sur le budget ajusté</span><span class="${bud-Math.max(need,spent)<0?'bad':'ok'}">${euro(bud-Math.max(need,spent))}</span></div>
+    <div class="kv"><span>Budget initial</span><span>${euro(init)}</span><span>Courses prévues (liste ajustée)</span><span>${euro(pp.total)}</span><span>Marge de sécurité</span><span>+ ${euro(margin)}</span><span>Courses avec marge</span><span>${euro(need)}</span><span>Dépensé réellement</span><span>${euro(spent)}</span><span>Repas planifiés${state.people.length>1?' (équivalent d’une personne)':''}</span><span>${fmtN(nMeals,state.people.length>1?1:0)} / 60 (${nDays} jours)</span><span>Budget ajusté à ces repas</span><span>${euro(bud)}</span><span>Reste sur le budget ajusté</span><span class="${bud-Math.max(need,spent)<0?'bad':'ok'}">${euro(bud-Math.max(need,spent))}</span></div>
     <div class="small muted gap">Dépensé réel</div>${bar(init>0?spent/init:0)}
     <div class="small muted" style="margin-top:6px">Courses prévues avec marge</div>${bar(init>0?need/init:0,'blue')}
-    <div class="small muted gap">Le budget ajusté est dégressif : ${euro(init)} pour 60 repas, soit ${euro(budgetPerMeal())} par repas (${euro(budgetPerDay())} par jour de 3 repas) ; chaque jour ou repas décoché retire sa part.</div>
+    <div class="small muted gap">Le budget ajusté est dégressif : ${euro(init)} pour 60 repas, soit ${euro(budgetPerMeal())} par repas (${euro(budgetPerDay())} par jour de 3 repas) ; chaque jour ou repas décoché retire sa part${state.people.length>1?' (chaque personne compte selon ses calories)':''}.</div>
+    <div class="rb small gap"><span>Niveau des menus</span>${chip(budgetLevel(cs).t,budgetLevel(cs).c)}</div>
     <div class="btns"><button class="btn sm" data-act="goto" data-tab="goal">Modifier mon budget</button></div>
     <details class="gap"><summary>Noter une dépense</summary><div class="grid2 gap"><label class="f">Montant (€)<input id="sa" inputmode="decimal" placeholder="45,20"></label><label class="f">Magasin / note<input id="sl" type="text" placeholder="Courses semaine 1"></label></div><button class="btn sm gold gap" data-act="spend-add">Ajouter</button></details>
     ${state.spend.filter(x=>x.d>=cs&&x.d<=addDays(cs,27)).sort((a,b)=>a.d<b.d?1:-1).map(x=>`<div class="exrow" style="grid-template-columns:62px 1fr auto auto"><span class="d">${dShort(x.d)}</span><span>${esc(x.l||'Courses')}</span><b>${euro(x.a)}</b><button type="button" data-act="spend-del" data-id="${x.id}" aria-label="Supprimer">✕</button></div>`).join('')}</section>`;
-  const info=cycleIds(cs).info;
-  if(info.changed>0)h+=`<div class="okbox">Menus ajustés au budget : ${info.changed} repas remplacés par des recettes moins chères (de ${euro(info.before)} à ${euro(info.after)}).</div>`;
-  else if(nMeals>0&&need>bud+0.005)h+=`<div class="warnbox">Même avec les recettes les moins chères, les courses avec la marge dépassent le budget de ${euro(need-bud)}. Retire des jours ou des repas, ou augmente le budget dans les réglages.</div>`;
+  h+=budgetBanner(cs);
   h+=weekSeg(c)+dayToggles(c);
   const nOn=daysOn(cs,c.w),mOn=weekMeals(cs,c.w);
   const cum=pp.weeks.slice(0,c.w+1).reduce((a,x)=>a+x.cost,0);
   h+=`<section class="card"><div class="rb"><h2>Semaine ${c.w+1}</h2><b>${euro(wk.cost)}</b></div><div class="small muted">Après cette semaine, il te reste <b class="${init-cum-margin>=0?'ok':'bad'}">${euro(init-cum-margin)}</b> sur ton budget initial (marge de ${euro(margin)} gardée).</div><div class="small muted" style="margin-top:6px">${mOn?`${mOn} repas sur ${nOn} jour${nOn>1?'s':''}, du ${dShort(dayDate(cs,c.w,0))} au ${dShort(dayDate(cs,c.w,4))} — les restes des semaines précédentes sont déjà déduits. Ce que tu gardes en stock sert aux semaines suivantes.`:'Aucun repas planifié : rien à acheter cette semaine.'}</div></section>`;
   const keys=Object.keys(wk.needs),buy=keys.filter(k=>wk.buys[k].units>0),stock=keys.filter(k=>wk.buys[k].units===0);
   const rowFor=k=>{
-    const p=wk.buys[k],f=FOODS[k],ck=`${cs}|${c.w}|${k}`,on=!!state.shop[ck];
+    const p=wk.buys[k],f=wkFood(k),ck=`${cs}|${c.w}|${k}`,on=!!state.shop[ck];
     return `<div class="shoprow ${p.units===0?'stock':''} ${on?'ck':''}"><input class="chk" type="checkbox" data-chg="shop" data-k="${ck}" ${on?'checked':''} aria-label="Acheté"><div><b><span class="pc">${p.units>0?euro(p.cost):'0,00 €'}</span> ${f.pack}</b><div class="small muted">Prix du lot : ${euro(price(k))} · besoin : ${fmtQty(k,p.need)}${p.avail>0?' · en stock : '+fmtQty(k,p.avail):''}${p.left>0?' · reste : '+fmtQty(k,p.left):''}</div></div><div class="q">${p.units>0?buyText(k,p):'En stock'}</div></div>`;
   };
   CAT_ORDER.forEach(cat=>{
-    const items=buy.filter(k=>FOODS[k].cat===cat);
+    const items=buy.filter(k=>wkFood(k).cat===cat);
     if(!items.length)return;
     h+=`<section class="card"><div class="rb"><h3>${cat}</h3><span class="small muted">${euro(items.reduce((a,k)=>a+wk.buys[k].cost,0))}</span></div>${items.map(rowFor).join('')}</section>`;
   });
   if(stock.length)h+=`<section class="card"><h3>Déjà en stock</h3>${stock.map(rowFor).join('')}</section>`;
   h+=nearCard();
   h+=`<section class="card"><details><summary>Prix des conditionnements</summary><p class="muted small gap">${PRICE_SRC} Ajuste un prix si tu le vois changer : le budget prévu se recalcule.</p>${Object.keys(FOODS).map(k=>`<label class="f" style="display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;margin-top:8px"><span>${FOODS[k].pack} · <span class="muted">${FOODS[k].packLabel}</span></span><input inputmode="decimal" data-chg="price" data-k="${k}" value="${fmtN(price(k),2).replace(/^(\d+)$/,'$1,00')}" aria-label="Prix de ${esc(FOODS[k].pack)}"></label>`).join('')}<div class="btns"><button class="btn sm" data-act="prices-reset">Remettre les prix Auchan Okabé</button></div></details></section>`;
-  h+=`<div class="note">${PRICE_SRC} Huile, sel, poivre, moutarde, vinaigre, ail, citron et épices sont considérés comme fonds de placard. Les quantités de riz, pâtes, pommes de terre, semoule, pain et avoine sont ajustées à tes calories. Les petits suisses remplacent le skyr avec la même quantité de protéines. Pas de dinde hachée au drive Okabé : prends des escalopes de dinde à hacher.</div>`;
+  h+=`<div class="note">${PRICE_SRC} Huile, sel, poivre, moutarde, vinaigre, ail, citron et épices sont considérés comme fonds de placard. Les quantités de riz, pâtes, pommes de terre, semoule, pain et avoine sont ajustées à tes calories. Les petits suisses remplacent le skyr avec la même quantité de protéines. Pas de dinde hachée au drive Okabé : prends des escalopes de dinde à hacher. Les quantités ${state.people.length>1?'additionnent les portions de chaque personne du foyer':'sont pour une personne'}.</div>`;
   return h;
 }
 
@@ -1462,17 +1702,18 @@ function plannedWeekly(cs,E){
 function renderGoal(){
   ensureStart();
   const p=state.profile,E=energy(),today=todayKey(),lw=lastWeight(),c=uiCycle();
-  let h=profileBanner(true);
+  let h=foyerCard()+profileBanner(true);
   const GOALS=[['auto','Automatique · selon mon poids cible','Déduit de l’écart entre ton poids actuel et ton poids cible.'],['cut','Déficit · perdre du poids','Déficit calorique réparti sur les jours planifiés, jamais plus de 25 % sous ta dépense.'],['maint','Maintien · garder mon poids','Calories égales à ta dépense : le poids reste stable. Le poids cible est facultatif.'],['bulk','Prise de muscle · petit surplus','Surplus modéré (+0,1 à +0,3 kg par semaine) et 2 g de protéines par kg, pour prendre du muscle en limitant le gras.']];
   const cur=GOALS.find(g=>g[0]===(p.goal||'auto'))||GOALS[0];
-  h+=`<section class="card hero"><h2>Mon objectif</h2><p class="muted small gap">L’appli calcule tes calories de chaque jour d’après ${p.prog==='custom'?'ton programme de sport':(unlocked?'tes séances '+RTGN():'ton programme de sport')}, ton poids actuel et ton objectif. Choisis ci-dessous : déficit, maintien ou prise de muscle. Tout reste modifiable.</p>
+  h+=`<section class="card hero"><h2>${state.people.length>1?'Objectif de '+esc(curPerson().name):'Mon objectif'}</h2><p class="muted small gap">L’appli calcule tes calories de chaque jour d’après ${p.prog==='custom'?'ton programme de sport':(unlocked?'tes séances '+RTGN():'ton programme de sport')}, ton poids actuel et ton objectif. Choisis ci-dessous : déficit, maintien ou prise de muscle. Tout reste modifiable.</p>
     <label class="f gap">Mon objectif de poids<select data-chg="prof" data-k="goal">${GOALS.map(g=>`<option value="${g[0]}" ${g[0]===cur[0]?'selected':''}>${g[1]}</option>`).join('')}</select></label>
     <p class="small muted gap">${esc(cur[2])}</p></section>
   <section class="card" id="budget-card"><h3>💰 Mon budget</h3><p class="small muted">Modifie-le quand tu veux : les courses, les menus les moins chers et les restes se recalculent tout de suite.</p><div class="grid2 gap">
     <label class="f">Budget du cycle de 20 jours (€)<input inputmode="decimal" data-chg="goal" data-k="budget" value="${fmtN(state.goals.budget,2)}"></label>
     <label class="f">Marge de sécurité (€ par cycle)<input inputmode="decimal" data-chg="goal" data-k="margin" value="${fmtN(state.goals.margin,2)}"></label>
     <label class="f">Budget du week-end cheat meal (€)<input inputmode="decimal" data-chg="goal" data-k="wkBudget" value="${fmtN(wkBudget(),2)}"></label></div>
-    <div class="small muted gap">Semaine : ${euro(budgetPerMeal())} par repas, ${euro(budgetPerDay())} par jour de 3 repas. Week-end : ${euro(wkBudget())} pour 6 repas.</div></section>
+    <div class="small muted gap">Foyer (${esc(hhNames())}) : ${euro(budgetPerMeal())} par repas, ${euro(budgetPerDay())} par jour de 3 repas. Week-end : ${euro(wkBudget())} pour 6 repas.</div>${budgetPanel(c.cs)}
+    <label class="small muted gap" style="display:flex;gap:10px;align-items:center"><input class="chk" style="width:22px;height:22px" type="checkbox" data-chg="upgrade" ${state.goals.upgrade!==false?'checked':''}>Monter les menus en gamme (recettes gourmandes) quand le budget le permet</label></section>
   <section class="card"><h3>Mon profil</h3><div class="grid2 gap">
     <label class="f">Sexe<select data-chg="prof" data-k="sex"><option value="" ${p.sex===''?'selected':''}>—</option><option value="H" ${p.sex==='H'?'selected':''}>Homme</option><option value="F" ${p.sex==='F'?'selected':''}>Femme</option></select></label>
     <label class="f">Âge<input inputmode="numeric" data-chg="prof" data-k="age" value="${p.age>0?p.age:''}" placeholder="ans"></label>
@@ -1529,7 +1770,7 @@ function renderGoal(){
     ? `<div class="act" style="grid-template-columns:70px 1fr;align-items:start"><span>${DAY_NAMES[d].slice(0,3)}.<br><b class="small" style="font-weight:500">${kc(t)} kcal</b></span><div style="display:grid;gap:6px"><select data-chg="dkind" data-k="${d}" aria-label="Activité du ${DAY_NAMES[d].toLowerCase()}">${Object.keys(KIND_LABEL).map(k=>`<option value="${k}" ${a.k===k?'selected':''}>${KIND_LABEL[k]}</option>`).join('')}</select><input data-chg="dname" data-k="${d}" value="${esc(state.profile.days[d].n)}" maxlength="40" placeholder="Nom de la séance (facultatif)" aria-label="Nom de la séance du ${DAY_NAMES[d].toLowerCase()}"></div></div>`
     : `<div class="act ${dow(today)===d?'today':''}"><span>${DAY_NAMES[d]}</span><span>${esc(a.n)}${d===0||d===6?' <span class="d">(week-end)</span>':''}</span><b>${kc(t)} kcal</b></div>`};
   h+=`<section class="card"><h3>${custom||!unlocked?(custom?'Mon programme de sport':'Mon programme (par défaut)'):'Mes séances '+RTGN()}</h3>
-    <label class="f gap">Programme de sport<select data-chg="prog"><option value="rtg" ${custom?'':'selected'}>${unlocked?RTGN()+' (par défaut)':'Programme par défaut'}</option><option value="custom" ${custom?'selected':''}>Mon propre programme</option></select></label>
+    ${isOwner()?'':''}<label class="f gap" ${isOwner()?'':'hidden'}>Programme de sport<select data-chg="prog"><option value="rtg" ${custom?'':'selected'}>${unlocked?RTGN()+' (par défaut)':'Programme par défaut'}</option><option value="custom" ${custom?'selected':''}>Mon propre programme</option></select></label>
     <p class="muted small gap">${custom?'Choisis pour chaque jour ce que tu fais : repos, activité légère (marche, mobilité), course / cardio, ou musculation / renforcement. Les calories de chaque jour en tiennent compte (réglable dans les réglages, « Dépense des séances »). Les menus restent du lundi au vendredi.':'Dépense d’énergie estimée par jour (métabolisme + vie courante + séance). '+(unlocked?'Tu n’utilises pas '+RTGN()+' ? ':'Tu as ton propre programme ? ')+'Choisis « Mon propre programme ».'}</p>
     ${(custom?[1,2,3,4,5,6,0]:[1,2,3,4,5,6,0]).map(dayRow).join('')}
     ${custom||!unlocked?'':'<div class="btns"><a class="btn" href="'+RTG_URL+'">Ouvrir '+RTGN()+'</a></div>'}</section>`;
@@ -1545,7 +1786,7 @@ function weightCard(today,lw){
 
 /* --- Recettes --- */
 function recipeBody(m){
-  return `<div><span class="chip plain">${m.type}</span><span class="chip">${m.kcal} kcal</span><span class="chip">${m.protein} g prot.</span><span class="chip plain">${euro(m.cost)}</span></div>
+  return `<div><span class="chip plain">${m.type}</span>${TIER_LABEL[m.tier]?`<span class="chip">${TIER_LABEL[m.tier]}</span>`:''}<span class="chip">${m.kcal} kcal</span><span class="chip">${m.protein} g prot.</span><span class="chip plain">${euro(m.cost)}</span></div>
   <div class="gap">${m.ingredients.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</div>
   <ol>${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
   <div class="tip"><b>Astuce :</b> ${esc(m.tips)}</div><div class="tip"><b>Alternative :</b> ${esc(m.swap)}</div>`;
@@ -1557,9 +1798,9 @@ function weekMealIds(){
 }
 function recipeListHtml(){
   const wk=ui.rweek?weekMealIds():null,q=ui.q.trim().toLowerCase();
-  const all=[...BREAKFASTS,...LUNCHES,...DINNERS].filter(m=>(ui.rcat==='all'||m.type===ui.rcat)&&(!wk||wk.has(m.id))&&(!q||m.name.toLowerCase().includes(q)||m.ingredients.some(x=>x.toLowerCase().includes(q))));
+  const all=SLOTS.flatMap(sl=>sl.all).filter(m=>(ui.rcat==='all'||m.type===ui.rcat)&&(!wk||wk.has(m.id))&&(!q||m.name.toLowerCase().includes(q)||m.ingredients.some(x=>x.toLowerCase().includes(q))));
   if(!all.length)return `<p class="muted gap">Aucune recette ne correspond.</p>`;
-  return all.map(m=>`<details class="card rcp"><summary><b>${esc(m.name)}</b><div class="small muted" style="margin-top:3px">${m.type} · ${m.kcal} kcal · ${m.protein} g · ${euro(scaleMeal(m,1).cost)}</div></summary><div class="body">${recipeBody(scaleMeal(m,1))}</div></details>`).join('');
+  return all.map(m=>`<details class="card rcp"><summary><b>${esc(m.name)}</b><div class="small muted" style="margin-top:3px">${m.type}${TIER_LABEL[m.tier]?' · '+TIER_LABEL[m.tier]:''} · ${m.kcal} kcal · ${m.protein} g · ${euro(scaleMeal(m,1).cost)}</div></summary><div class="body">${recipeBody(scaleMeal(m,1))}</div></details>`).join('');
 }
 function renderRecipes(){
   const cats=[['all','Toutes'],['Matin','Matin'],['Midi','Midi'],['Soir','Soir']];
@@ -1585,7 +1826,7 @@ function renderSettings(){
     <label class="f">Protéines / jour (mode fixe, g)<input inputmode="numeric" data-chg="goal" data-k="protein" value="${g.protein}"></label></div>
     <p class="small muted gap">Le budget est réparti par repas planifié (${euro(budgetPerMeal())} par repas, ${euro(budgetPerDay())} par jour de 3 repas). Les objectifs fixes servent tant que le profil est incomplet ou que le calcul automatique est décoché.</p></section>
   <section class="card"><details><summary>Prix du week-end (cheat meal)</summary><p class="muted small gap">${WK_PRICE_SRC} Ajuste un prix si tu le vois changer : les courses et le budget du week-end se recalculent.</p>${Object.keys(WFOODS).map(k=>`<label class="f" style="display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;margin-top:8px"><span>${WFOODS[k].pack} · <span class="muted">${WFOODS[k].packLabel}</span></span><input inputmode="decimal" data-chg="price" data-k="${k}" value="${fmtN(price(k),2).replace(/^(\d+)$/,'$1,00')}" aria-label="Prix de ${esc(WFOODS[k].pack)}"></label>`).join('')}<div class="btns"><button class="btn sm" data-act="prices-reset">Remettre les prix Auchan Okabé</button></div></details></section>
-  <section class="card"><h3>Dépense des séances</h3><p class="small muted">Calories brûlées par kg de poids de corps pendant une séance (réglage avancé).</p><div class="grid2 gap">
+  <section class="card"><h3>Dépense des séances · ${esc(curPerson().name)}</h3><p class="small muted">Calories brûlées par kg de poids de corps pendant une séance (réglage avancé).</p><div class="grid2 gap">
     <label class="f">Jour de force (kcal/kg)<input inputmode="decimal" data-chg="prof" data-k="kgForce" value="${fmtN(state.profile.kgForce,1)}"></label>
     <label class="f">Jour de course (kcal/kg)<input inputmode="decimal" data-chg="prof" data-k="kgCourse" value="${fmtN(state.profile.kgCourse,1)}"></label>
     <label class="f">Activité légère (kcal/kg)<input inputmode="decimal" data-chg="prof" data-k="kgLight" value="${fmtN(state.profile.kgLight>0?state.profile.kgLight:3,1)}"></label></div></section>
@@ -1609,12 +1850,115 @@ function renderSettings(){
   <section class="card"><h3>Zone dangereuse</h3><div class="btns"><button class="btn red" data-act="reset">Tout effacer</button></div></section>`;
 }
 
+/* ---------- Foyer et budget : interface ---------- */
+function personBar(){
+  const P=state.people;
+  return `<div class="pbar" role="tablist" aria-label="Personnes du foyer">${P.map(p=>`<button type="button" role="tab" data-act="person" data-id="${esc(p.id)}" class="${p.id===state.activeId?'on':''}" aria-selected="${p.id===state.activeId}">${p.ico} ${esc(p.name)}</button>`).join('')}${P.length<6?'<button type="button" class="add" data-act="person-add">＋ Ajouter</button>':''}</div>`;
+}
+const hhNote=()=>state.people.length>1?`<div class="note">🛒 Courses, budget et menus communs à <b>${esc(hhNames())}</b> : les quantités additionnent les portions de chacun.</div>`:'';
+const myIndex=()=>Math.max(0,state.people.findIndex(p=>p.id===state.activeId));
+// part du budget de la personne active pour un repas (selon ses calories)
+const myMealBudget=()=>{const H=hh();return budgetPerMeal()*H.w[myIndex()]/H.tot*state.people.length};
+const dietBoxes=(sel,name)=>DIETS.map(d=>`<label class="small" style="display:flex;gap:10px;align-items:center;margin-top:8px"><input class="chk" style="width:22px;height:22px" type="checkbox" ${name}${sel.includes(d.k)?' checked':''} data-k="${d.k}">${esc(d.l)}</label>`).join('');
+function foyerCard(){
+  const p=curPerson(),n=state.people.length,owner=isOwner();
+  return `<section class="card hero" id="foyer"><div class="rb"><h2>👥 Foyer</h2>${chip(n+(n>1?' personnes':' personne'),'plain')}</div>
+    <p class="muted small gap">${n>1?'Les menus sont communs : on cuisine une seule fois. Chaque personne a ses portions (selon ses calories et ses protéines), les courses additionnent tout le monde et le budget est celui du foyer. Touche un prénom en haut de l’écran pour passer d’une personne à l’autre.':'Ajoute les personnes qui mangent avec toi : chacune a son profil, son objectif et ses portions. Les menus restent communs, les courses sont additionnées et le budget devient celui du foyer.'}</p>
+    <div class="btns"><button class="btn gold" data-act="person-add" ${n>=6?'disabled':''}>＋ Ajouter une personne</button></div>
+    <h3 class="gap">${p.ico} ${esc(p.name)} · réglages</h3>
+    <div class="grid2 gap"><label class="f">Prénom<input data-chg="pname" value="${esc(p.name)}" maxlength="20"></label>
+      <label class="f">Figure<select data-chg="pico">${FIGURES.map(f=>`<option ${f===p.ico?'selected':''}>${f}</option>`).join('')}</select></label></div>
+    <label class="small muted gap" style="display:flex;gap:10px;align-items:center"><input class="chk" style="width:22px;height:22px" type="checkbox" data-chg="pprot" ${p.protScale?'checked':''}>Adapter les portions de protéines (viande, œufs, laitages) à ce profil</label>
+    <label class="f gap">Portion au week-end (cheat meal)<select data-chg="pwk">${POR_OPTIONS.map(([v,l])=>`<option value="${v}" ${v===p.wkPortion?'selected':''}>${l}</option>`).join('')}</select></label>
+    <details class="gap"><summary>Aliments à éviter${p.excl.length?' ('+p.excl.length+')':''}</summary><p class="small muted gap">Allergie, régime, goût : les recettes qui contiennent ces aliments sont évitées dans les menus de tout le foyer.</p>${dietBoxes(p.excl,'data-chg="pexcl"')}</details>
+    ${n>1&&!owner?`<div class="btns"><button class="btn red" data-act="person-del">Retirer ${esc(p.name)} du foyer</button></div>`:''}</section>`;
+}
+function addPersonSheet(){
+  openModal(`<h2>Ajouter une personne</h2><p class="muted small gap">Elle aura son propre profil et ses propres portions. Les menus restent communs, les courses sont additionnées.</p>
+    <div class="grid2 gap"><label class="f">Prénom<input id="np-name" maxlength="20" placeholder="Prénom" autocomplete="off"></label>
+    <label class="f">Figure<select id="np-ico">${FIGURES.slice(1).map(f=>`<option>${f}</option>`).join('')}</select></label>
+    <label class="f">Sexe<select id="np-sex"><option value="">—</option><option value="H">Homme</option><option value="F">Femme</option></select></label>
+    <label class="f">Âge<input id="np-age" inputmode="numeric" placeholder="ans"></label>
+    <label class="f">Taille (cm)<input id="np-height" inputmode="numeric" placeholder="cm"></label>
+    <label class="f">Poids actuel (kg)<input id="np-weight" inputmode="decimal" placeholder="kg"></label>
+    <label class="f">Objectif<select id="np-goal"><option value="cut">Déficit · perdre du poids</option><option value="maint" selected>Maintien · garder son poids</option><option value="bulk">Prise de muscle</option></select></label>
+    <label class="f">Poids cible (kg)<input id="np-target" inputmode="decimal" placeholder="facultatif si maintien"></label></div>
+    <label class="f gap">Activité sportive<select id="np-sport">${SPORT_PRESETS.map(x=>`<option value="${x.k}" ${x.k==='w3'?'selected':''}>${x.l}</option>`).join('')}</select></label>
+    <details class="gap"><summary>Aliments à éviter</summary>${dietBoxes([], 'name="np-excl"')}</details>
+    <p id="np-msg" class="small bad gap" role="alert"></p>
+    <div class="btns"><button class="btn gold" data-act="person-save">Ajouter au foyer</button><button class="btn" data-act="close">Annuler</button></div>`);
+}
+function personSave(){
+  const v=id=>(document.getElementById(id)||{}).value||'',msg=document.getElementById('np-msg');
+  const name=v('np-name').trim().slice(0,20),sex=v('np-sex'),age=Math.round(num(v('np-age'))),height=Math.round(num(v('np-height'))),weight=num(v('np-weight')),target=num(v('np-target')),goal=v('np-goal');
+  if(!name){msg.textContent='Indique un prénom.';return}
+  if(state.people.some(p=>p.name.toLowerCase()===name.toLowerCase())){msg.textContent='Ce prénom existe déjà dans le foyer.';return}
+  if(sex!=='H'&&sex!=='F'){msg.textContent='Choisis le sexe (il sert au calcul du métabolisme).';return}
+  if(!(age>=13&&age<=99)){msg.textContent='Entre l’âge (13 à 99 ans).';return}
+  if(!(height>=120&&height<=230)){msg.textContent='Entre la taille en cm (120 à 230).';return}
+  if(!(weight>=30&&weight<=250)){msg.textContent='Entre le poids en kg (30 à 250).';return}
+  if(goal!=='maint'&&!(target>=30&&target<=250)){msg.textContent='Entre le poids cible en kg.';return}
+  const excl=[...modal.querySelectorAll('input[name="np-excl"]:checked')].map(x=>x.dataset.k);
+  const p=makePerson({name,ico:v('np-ico'),sex,age,height,weight:Math.round(weight*10)/10,target:target>=30&&target<=250?Math.round(target*10)/10:0,goal,sport:v('np-sport'),excl});
+  stash();state.people.push(p);setActive(p.id);
+  const E=energy();if(E.ready&&E.mode!=='maint'&&!rateOptions(E.mode).some(([x])=>Math.abs(x-state.profile.rate)<0.001))state.profile.rate=rateOptions(E.mode)[1][0];
+  resetCaches();save();closeModal();goto('goal');
+  toast(name+' rejoint le foyer. Ajuste le budget ci-dessous pour '+state.people.length+' personnes.');
+}
+function tierMix(cs){
+  const any=hhMask(cs),c={eco:0,std:0,plus:0};
+  for(let w=0;w<4;w++)for(let d=0;d<5;d++)for(let s=0;s<3;s++)if(any[w][d][s])c[MEAL_BY_ID[idAt(cs,w,d,s)].tier]++;
+  return c;
+}
+// niveau des menus selon le budget : serré (recettes éco), équilibré (recettes classiques), confort (recettes gourmandes)
+function budgetLevel(cs){
+  const info=cycleIds(cs).info,mg=cycleMargin(cs),bud=cycleBudget(cs),mix=tierMix(cs),n=mix.eco+mix.std+mix.plus;
+  if(!n)return{k:'none',t:'Aucun repas planifié',c:'plain',mix};
+  if(info.after+mg>bud+0.005)return{k:'over',t:'Budget insuffisant',c:'red',mix};
+  const sc=(mix.plus*2+mix.std)/n;
+  if(sc<0.85)return{k:'tight',t:'Serré · menus éco',c:'warn',mix};
+  if(sc<1.35)return{k:'ok',t:'Équilibré',c:'good',mix};
+  return{k:'comfort',t:'Confort · menus gourmands',c:'good',mix};
+}
+function budgetPanel(cs){
+  const L=budgetLevel(cs),B=budgetBounds(cs),g=state.goals.budget,mix=L.mix,rec=Math.round((B.lo+(B.hi-B.lo)*0.4)/5)*5;
+  const min=Math.max(50,Math.round(B.lo*0.7/5)*5),max=Math.max(min+50,Math.round(B.hi*1.25/5)*5);
+  return `<div class="gap"><div class="rb small"><span>Niveau des menus</span>${chip(L.t,L.c)}</div>
+    <input type="range" class="rng" id="bslider" min="${min}" max="${max}" step="5" value="${Math.min(max,Math.max(min,g))}" data-chg="goal" data-k="budget" aria-label="Budget du cycle">
+    <div class="rb small muted"><span>${euro(min)}</span><b id="bval">${euro(g)}</b><span>${euro(max)}</span></div>
+    <div class="small muted gap">Pour ${esc(hhNames())} : menus éco possibles dès environ <b>${euro(B.lo)}</b>, équilibrés vers <b>${euro(rec)}</b>, entièrement gourmands vers <b>${euro(B.hi)}</b>. Menus actuels : ${mix.eco} éco · ${mix.std} classiques · ${mix.plus} gourmands.</div>
+    <div class="btns"><button class="btn sm" data-act="budget-set" data-v="${B.lo}">Serré · ${B.lo} €</button><button class="btn sm" data-act="budget-set" data-v="${rec}">Équilibré · ${rec} €</button><button class="btn sm" data-act="budget-set" data-v="${B.hi}">Confort · ${B.hi} €</button></div></div>`;
+}
+function budgetBanner(cs){
+  const info=cycleIds(cs).info,mg=cycleMargin(cs),bud=cycleBudget(cs);
+  let h='';
+  if(info.down>0)h+=`<div class="okbox">Menus ajustés à ton budget : ${info.down} repas remplacés par des recettes moins chères (courses de ${euro(info.before)} à ${euro(info.after)}).</div>`;
+  if(info.up>0)h+=`<div class="okbox">Ton budget laisse de la marge : ${info.up} repas montés en gamme (recettes gourmandes avec plus de viande, de légumes frais ou de fromage). Courses prévues : ${euro(info.after)}.</div>`;
+  if(cycleMealsHH(cs)>0&&info.after+mg>bud+0.005)h+=`<div class="warnbox">Même avec les recettes les moins chères, les courses avec la marge (${euro(info.after+mg)}) dépassent le budget de ${euro(info.after+mg-bud)}. Retire des jours ou des repas, ou augmente le budget.</div>`;
+  const av=avoidedMeals(cs);
+  if(av.length){
+    const foods=[...new Set(av.flatMap(x=>Object.keys(x.m.shop).filter(k=>hh().avoid.has(k))))];
+    h+=`<div class="warnbox">${av.length} repas contiennent un aliment évité dans le foyer (${foods.map(k=>esc(wkFood(k).pack.replace(/ \(.*$/,''))+' : '+esc(whoAvoids(k).join(', '))).join(' ; ')}). Remplace-les avec « ↻ changer ».</div>`;
+  }
+  return h;
+}
+// portions des autres personnes pour ce repas (les menus sont communs)
+function othersLine(cs,w,di,s){
+  if(state.people.length<2)return '';
+  const parts=state.people.filter(p=>p.id!==state.activeId).map(p=>withPerson(p.id,()=>{
+    if(!mealOn(cs,w,di,s))return `${p.ico} ${esc(p.name)} : absent`;
+    const m=dayPlan(cs,w,di).meals[s];return `${p.ico} ${esc(p.name)} : ${m.kcal} kcal · ${m.protein} g`;
+  }));
+  return `<div class="m">${parts.join('<br>')}</div>`;
+}
+
 /* ---------- Fenêtres (recette, remplacement d'un repas) ---------- */
 const modal=document.getElementById('modal');
 function openModal(html){modal.innerHTML=`<div class="sheet"><button class="btn sm x" data-act="close" type="button" aria-label="Fermer">✕</button>${html}</div>`;modal.hidden=false;document.body.style.overflow='hidden'}
 function closeModal(){modal.hidden=true;modal.innerHTML='';document.body.style.overflow=''}
 modal.addEventListener('click',e=>{
   if(e.target===modal||e.target.closest('[data-act="close"]')){closeModal();return}
+  if(e.target.closest('[data-act="person-save"]')){personSave();return}
   const t=e.target.closest('[data-act="pick"]');
   if(t){
     const k=`${t.dataset.cs}|${t.dataset.w}|${t.dataset.d}|${t.dataset.s}`;
@@ -1622,12 +1966,12 @@ modal.addEventListener('click',e=>{
     bump();save();closeModal();keepScroll(render);toast(t.dataset.id===''?'Repas d’origine remis':'Repas remplacé');
   }
 });
-function openRecipe(id,f){const m=MEAL_BY_ID[id];if(m)openModal(`<h2>${esc(m.name)}</h2><div class="gap">${recipeBody(scaleMeal(m,f||1))}</div>`)}
+function openRecipe(id,f,g){const m=MEAL_BY_ID[id];if(m)openModal(`<h2>${esc(m.name)}</h2><div class="gap">${recipeBody(scaleMeal(m,f||1,g||1))}</div>`)}
 function openSwap(cs,w,d,s){
   const P=dayPlan(cs,w,d),cur=P.meals[s],orig=MEAL_BY_ID[planFor(cs).weeks[w][d][s]];
-  const opts=SLOTS[s].pool.map(m0=>{
-    const m=scaleMeal(m0,P.f),dk=m.kcal-cur.kcal,dp=m.protein-cur.protein;
-    return `<button class="opt ${m0.id===cur.id?'cur':''}" data-act="pick" data-cs="${cs}" data-w="${w}" data-d="${d}" data-s="${s}" data-id="${m0.id===orig.id?'':m0.id}"><div><b>${esc(m0.name)}</b><small>${m.kcal} kcal (${dk>=0?'+':''}${dk}) · ${m.protein} g (${dp>=0?'+':''}${dp}) · ${euro(m.cost)}${m0.id===orig.id?' · menu prévu':''}</small></div><span>${m0.id===cur.id?'✓':''}</span></button>`;
+  const opts=SLOTS[s].all.map(m0=>{
+    const m=scaleMeal(m0,P.f,P.g||1),dk=m.kcal-cur.kcal,dp=m.protein-cur.protein,bad=Object.keys(m0.shop).filter(k=>hh().avoid.has(k));
+    return `<button class="opt ${m0.id===cur.id?'cur':''}" data-act="pick" data-cs="${cs}" data-w="${w}" data-d="${d}" data-s="${s}" data-id="${m0.id===orig.id?'':m0.id}"><div><b>${esc(m0.name)}</b><small>${TIER_LABEL[m0.tier]?TIER_LABEL[m0.tier]+' · ':''}${m.kcal} kcal (${dk>=0?'+':''}${dk}) · ${m.protein} g (${dp>=0?'+':''}${dp}) · ${euro(m.cost)}${m0.id===orig.id?' · menu prévu':''}${bad.length?' · ⚠ évité par '+esc([...new Set(bad.flatMap(whoAvoids))].join(', ')):''}</small></div><span>${m0.id===cur.id?'✓':''}</span></button>`;
   }).join('');
   openModal(`<h2>Changer le repas</h2><p class="muted small gap">${SLOTS[s].ico} ${SLOTS[s].name} · ${dLong(dayDate(cs,w,d))}. La liste de courses se met à jour.</p><div class="gap">${opts}</div>`);
 }
@@ -1640,7 +1984,8 @@ function toast(t){const el=document.getElementById('toast');el.textContent=t;el.
 const TITLES={today:'Nutrition · du lundi au vendredi',menus:'Menus du cycle',shop:'Courses et budget',cheat:'Cheat meal du week-end',goal:'Poids, calories, objectif',recipes:'Recettes',settings:'Réglages'};
 function render(){
   const fn={today:renderToday,menus:renderMenus,shop:renderShop,cheat:renderCheat,goal:renderGoal,recipes:renderRecipes,settings:renderSettings}[ui.tab]||renderToday;
-  view.innerHTML=fn();
+  const bar=(['today','menus','goal'].includes(ui.tab)&&!(ui.tab==='today'&&needWelcome()))?personBar():'';
+  view.innerHTML=bar+fn();
   document.getElementById('sub').textContent=TITLES[ui.tab]||'';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
   document.getElementById('gear').classList.toggle('on',ui.tab==='settings');
@@ -1654,7 +1999,16 @@ view.addEventListener('click',e=>{
   const a=t.dataset.act,D=t.dataset;
   switch(a){
     case 'goto':goto(D.tab);break;
-    case 'recipe':openRecipe(D.id,Number(D.f)||1);break;
+    case 'person':setActive(D.id);save();keepScroll(render);break;
+    case 'person-add':addPersonSheet();break;
+    case 'person-del':{
+      const p=curPerson();if(state.people.length<2||isOwner())break;
+      if(!confirm('Retirer '+p.name+' du foyer ? Son profil, son suivi et ses repas cochés seront effacés.'))break;
+      setActive(state.people[0].id);state.people=state.people.filter(x=>x.id!==p.id);
+      resetCaches();save();render();toast(p.name+' a quitté le foyer');break;
+    }
+    case 'budget-set':{const v=Number(D.v);if(v>=50){state.goals.budget=Math.round(v);bump();save();keepScroll(render);toast('Budget : '+euro(v))}break}
+    case 'recipe':openRecipe(D.id,Number(D.f)||1,Number(D.g)||1);break;
     case 'wkrecipe':openCheat(D.id);break;
     case 'wkweek':ui.wk=addDays(ui.wk||wkDefaultSat(),7*Number(D.v));keepScroll(render);break;
     case 'wkreroll':{const s=ui.wk||wkDefaultSat();state.wksalt[s]=(state.wksalt[s]||0)+1;Object.keys(state.wkoff).filter(k=>k.startsWith(s+'|')).forEach(k=>delete state.wkoff[k]);bump();save();render();toast('Nouveau menu pour ce week-end');break}
@@ -1724,7 +2078,7 @@ view.addEventListener('click',e=>{
       resetCaches();save();render();toast('Nouveaux menus pour ce cycle');break;
     }
     case 'backup-copy':{
-      const box=document.getElementById('backupText'),st=document.getElementById('backupStatus'),text=JSON.stringify({app:'ma-routine',version:2,state});
+      const box=document.getElementById('backupText'),st=document.getElementById('backupStatus'),text=(stash(),JSON.stringify({app:'ma-routine',version:2,state}));
       box.value=text;
       (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>{st.textContent='Sauvegarde copiée. Colle-la dans une note ou un message à toi-même.'},()=>{box.focus();box.select();st.textContent='Copie le texte sélectionné ci-dessus.'});
       break;
@@ -1767,6 +2121,12 @@ view.addEventListener('change',e=>{
       bump();save();keepScroll(render);break;
     }
     case 'goalauto':state.goals.auto=t.checked;bump();save();keepScroll(render);break;
+    case 'upgrade':state.goals.upgrade=t.checked;bump();save();keepScroll(render);toast(t.checked?'Les menus montent en gamme quand le budget le permet':'Menus classiques, sans montée en gamme');break;
+    case 'pname':{const v=t.value.trim().slice(0,20);if(v&&!state.people.some(p=>p!==curPerson()&&p.name.toLowerCase()===v.toLowerCase())){curPerson().name=v;bump();save();keepScroll(render)}else{keepScroll(render);if(v)toast('Ce prénom existe déjà')}break}
+    case 'pico':if(FIGURES.includes(t.value)){curPerson().ico=t.value;save();keepScroll(render)}break;
+    case 'pprot':curPerson().protScale=t.checked;bump();save();keepScroll(render);toast(t.checked?'Protéines adaptées à ses besoins':'Portions de protéines des recettes');break;
+    case 'pwk':{const v=Number(t.value);if(POR_OPTIONS.some(o=>o[0]===v)){curPerson().wkPortion=v;bump();save();keepScroll(render)}break}
+    case 'pexcl':{const p=curPerson();if(t.checked){if(!p.excl.includes(k))p.excl.push(k)}else p.excl=p.excl.filter(x=>x!==k);resetCaches();save();keepScroll(render);break}
     case 'fxrain':state.fx.rain=t.checked;save();rain.start();break;
     case 'fxlevel':if(['low','mid','high'].includes(t.value)){state.fx.level=t.value;save();rain.start()}break;
     case 'fxcolor':if(['white','color'].includes(t.value)){state.fx.color=t.value;save();rain.start()}break;
@@ -1794,6 +2154,7 @@ view.addEventListener('change',e=>{
 });
 view.addEventListener('input',e=>{
   if(e.target.id==='rq'){ui.q=e.target.value;document.getElementById('rlist').innerHTML=recipeListHtml()}
+  if(e.target.id==='bslider'){const el=document.getElementById('bval');if(el)el.textContent=euro(+e.target.value)}
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
